@@ -1,13 +1,12 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
 
-import { createRoot } from 'react-dom/client';
+const root = createRoot(document.getElementById("root"));
 
-const mountedApp = createRoot(
-  document.getElementById('root')
-);
-
-mountedApp.render(
-  <div>
-    <h1>whatCountry?</h1>
-    <p>Welcome to our geography guessing game!</p>
-  </div>
+root.render(
+    <React.StrictMode>
+        <div>
+            Test
+        </div>
+    </React.StrictMode>
 );
