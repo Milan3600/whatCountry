@@ -3,6 +3,10 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getAllCountries } from "./countryDataService.js";
 
 export function createCountry(apiCountry) {
+    if (!apiCountry || !apiCountry.alpha2Code || !apiCountry.name) {
+        throw new Error("Invalid country data received from API");
+    }
+
     return {
         code: apiCountry.alpha2Code,
         code3: apiCountry.alpha3Code,
@@ -60,3 +64,12 @@ const countrySlice = createSlice({
 });
 
 export default countrySlice.reducer;
+
+export const selectCountries = (state) =>
+    state.countries.countries;
+
+export const selectCountriesStatus = (state) =>
+    state.countries.status;
+
+export const selectCountriesError = (state) =>
+    state.countries.error;
