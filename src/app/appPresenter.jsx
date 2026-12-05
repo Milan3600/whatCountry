@@ -1,3 +1,4 @@
+
 import {
     BrowserRouter,
     Routes,
@@ -5,6 +6,7 @@ import {
 } from "react-router-dom";
 
 import HomePresenter from "../home/homePresenter.jsx";
+import GamePresenter from "../game/gamePresenter.jsx";
 import NavigationView from "./navigationView.jsx";
 
 export default function AppPresenter() {
@@ -15,7 +17,7 @@ export default function AppPresenter() {
 
                 <Route
                     path="/game/:mode"
-                    element={<NavigationView title="Game" />}
+                    element={<GamePresenter />}
                 />
 
                 <Route
