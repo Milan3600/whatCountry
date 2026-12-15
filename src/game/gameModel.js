@@ -36,40 +36,71 @@ function calculateScore(wrongGuesses, startedAt, endedAt) {
     );
 }
 
-// Select a random country that has enough clues for the game.
+// Randomize the order of countries.
+function shuffle(items) {
+    const result = [...items];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+// Start a new Unlimited game.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
+
     async (countries, { rejectWithValue }) => {
         if (!Array.isArray(countries) || countries.length === 0) {
             return rejectWithValue("No countries are available.");
         }
 
-        const eligibleCountries = countries
-            .filter((country) => country?.code && country?.name)
-            .map((country) => ({
-                country,
-                clues: generateClues(country, countries)
-            }))
-            .filter((item) => item.clues.length >= 5);
+        // First filter countries with basic required information.
+        const candidateCountries = countries.filter(
+            (country) =>
+                country?.code &&
+                country?.name
+        );
 
-        if (eligibleCountries.length === 0) {
+        if (candidateCountries.length === 0) {
             return rejectWithValue(
-                "No countries with enough clues are available."
+                "No eligible countries are available."
             );
         }
 
-        const randomIndex = Math.floor(
-            Math.random() * eligibleCountries.length
+        // Randomize candidates and generate clues only when needed.
+        const randomizedCountries = shuffle(candidateCountries);
+
+        for (const country of randomizedCountries) {
+            const clues = generateClues(country, countries);
+
+            if (clues.length >= 5) {
+                return {
+                    mysteryCountry: country,
+                    clues,
+                    startedAt: Date.now()
+                };
+            }
+        }
+
+        return rejectWithValue(
+            "No countries with enough clues are available."
         );
+    },
 
-        const { country: mysteryCountry, clues } =
-            eligibleCountries[randomIndex];
+    {
+        // Prevent duplicate game-start requests.
+        condition: (countries, { getState }) => {
+            const gameStatus = getState().game.status;
 
-        return {
-            mysteryCountry,
-            clues,
-            startedAt: Date.now()
-        };
+            return (
+                gameStatus !== "loading" &&
+                gameStatus !== "playing"
+            );
+        }
     }
 );
 
@@ -84,6 +115,7 @@ const gameSlice = createSlice({
             }
 
             const { guess, submittedAt } = action.payload ?? {};
+
             const cleanedGuess = String(guess ?? "").trim();
 
             if (!cleanedGuess || !state.mysteryCountry) {
@@ -92,7 +124,7 @@ const gameSlice = createSlice({
 
             const normalizedGuess = normalizeGuess(cleanedGuess);
 
-            // Do not count the same guess more than once.
+            // Do not count duplicate guesses.
             if (
                 state.guesses.some(
                     (previousGuess) =>
@@ -132,13 +164,16 @@ const gameSlice = createSlice({
                 state.status = "lost";
                 state.endedAt = endTime;
                 state.score = 0;
+
                 return;
             }
 
-            // Reveal the next clue, if one is available.
+            // Reveal the next clue.
             if (state.revealedClueCount < state.clues.length) {
                 state.revealedClueCount += 1;
-                state.activeClueIndex = state.revealedClueCount - 1;
+
+                state.activeClueIndex =
+                    state.revealedClueCount - 1;
             }
         },
 
@@ -160,13 +195,13 @@ const gameSlice = createSlice({
     extraReducers: (builder) => {
         builder
             .addCase(startUnlimitedGame.pending, (state) => {
-                // Clear the previous game while the next one loads.
                 state.mode = null;
                 state.mysteryCountry = null;
                 state.clues = [];
                 state.revealedClueCount = 0;
                 state.activeClueIndex = 0;
                 state.guesses = [];
+                state.maxGuesses = 5;
                 state.score = 0;
                 state.startedAt = null;
                 state.endedAt = null;
@@ -179,7 +214,7 @@ const gameSlice = createSlice({
                 state.mysteryCountry = action.payload.mysteryCountry;
                 state.clues = action.payload.clues;
 
-                // The first clue is immediately visible.
+                // Reveal the first clue immediately.
                 state.revealedClueCount = 1;
                 state.activeClueIndex = 0;
 
@@ -194,32 +229,45 @@ const gameSlice = createSlice({
 
             .addCase(startUnlimitedGame.rejected, (state, action) => {
                 state.status = "failed";
+
                 state.error =
                     action.payload ?? action.error.message;
             });
     }
 });
 
-// Actions
+// Actions.
 export const {
     submitGuess,
     setActiveClue,
     resetGame
 } = gameSlice.actions;
 
-// Selectors
+// Selectors.
 export const selectGame = (state) => state.game;
+
 export const selectMysteryCountry = (state) =>
     state.game.mysteryCountry;
-export const selectClues = (state) => state.game.clues;
+
+export const selectClues = (state) =>
+    state.game.clues;
+
 export const selectRevealedClueCount = (state) =>
     state.game.revealedClueCount;
+
 export const selectActiveClueIndex = (state) =>
     state.game.activeClueIndex;
+
 export const selectCurrentClue = (state) =>
     state.game.clues[state.game.activeClueIndex] ?? null;
-export const selectGuesses = (state) => state.game.guesses;
-export const selectGameStatus = (state) => state.game.status;
-export const selectScore = (state) => state.game.score;
+
+export const selectGuesses = (state) =>
+    state.game.guesses;
+
+export const selectGameStatus = (state) =>
+    state.game.status;
+
+export const selectScore = (state) =>
+    state.game.score;
 
 export default gameSlice.reducer;
