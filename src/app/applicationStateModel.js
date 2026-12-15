@@ -1,4 +1,3 @@
-
 import { configureStore } from "@reduxjs/toolkit";
 
 import countryReducer, {
@@ -6,12 +5,14 @@ import countryReducer, {
 } from "../country/countryModel.js";
 
 import gameReducer from "../game/gameModel.js";
+import authReducer from "../auth/authModel.js";
 
 // The shared application state.
 export const store = configureStore({
     reducer: {
         countries: countryReducer,
-        game: gameReducer
+        game: gameReducer,
+        auth: authReducer
     }
 });
 
