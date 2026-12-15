@@ -1,3 +1,106 @@
+
+const CURRENCY_NAMES = {
+    USD: "dollar",
+    CAD: "dollar",
+    AUD: "dollar",
+    NZD: "dollar",
+    SGD: "dollar",
+    JMD: "dollar",
+    BBD: "dollar",
+    BSD: "dollar",
+    BZD: "dollar",
+    EUR: "euro",
+    GBP: "pound",
+    EGP: "pound",
+    SYP: "pound",
+    LBP: "pound",
+    SDG: "pound",
+    JOD: "dinar",
+    KWD: "dinar",
+    BHD: "dinar",
+    IQD: "dinar",
+    LYD: "dinar",
+    TND: "dinar",
+    DZD: "dinar",
+    RSD: "dinar",
+    MKD: "denar",
+    DKK: "krone",
+    NOK: "krone",
+    SEK: "krona",
+    ISK: "krona",
+    CZK: "koruna",
+    SEK: "krona",
+    PLN: "złoty",
+    HUF: "forint",
+    CHF: "franc",
+    XAF: "CFA franc",
+    XOF: "CFA franc",
+    XPF: "CFP franc",
+    JPY: "yen",
+    CNY: "yuan",
+    KRW: "won",
+    INR: "rupee",
+    PKR: "rupee",
+    NPR: "rupee",
+    LKR: "rupee",
+    MUR: "rupee",
+    IDR: "rupiah",
+    RUB: "ruble",
+    UAH: "hryvnia",
+    TRY: "lira",
+    ZAR: "rand",
+    BRL: "real",
+    PEN: "sol",
+    MXN: "peso",
+    ARS: "peso",
+    CLP: "peso",
+    COP: "peso",
+    PHP: "peso",
+    BDT: "taka",
+    THB: "baht",
+    VND: "dong",
+    MYR: "ringgit",
+    ILS: "shekel",
+    GEL: "lari",
+    AMD: "dram",
+    KZT: "tenge",
+    UZS: "som",
+    KGS: "som",
+    MNT: "tugrik",
+    SAR: "riyal",
+    QAR: "riyal",
+    OMR: "rial",
+    IRR: "rial",
+    YER: "rial",
+    AED: "dirham",
+    MAD: "dirham",
+    AFN: "afghani",
+    ALL: "lek",
+    BGN: "lev",
+    RON: "leu",
+    MDL: "leu",
+    ETB: "birr",
+    NGN: "naira",
+    GHS: "cedi",
+    KES: "shilling",
+    UGX: "shilling",
+    TZS: "shilling",
+    SOS: "shilling",
+    TMT: "manat",
+    AZN: "manat",
+    BYN: "ruble",
+    UYU: "peso",
+    PYG: "guaraní",
+    BOB: "boliviano",
+    CRC: "colón",
+    GTQ: "quetzal",
+    HNL: "lempira",
+    NIO: "córdoba",
+    DOP: "peso",
+    CUP: "peso",
+    XCD: "Eastern Caribbean dollar"
+};
+
 function shuffle(items) {
     const result = [...items];
 
@@ -29,21 +132,6 @@ export function generateClues(country, countries) {
 
     // DIFFICULT CLUES
 
-    if (
-        Array.isArray(country.latlng) &&
-        country.latlng.length === 2 &&
-        country.latlng.every(Number.isFinite)
-    ) {
-        difficult.push(
-            createClue(
-                "coordinates",
-                "difficult",
-                `Its approximate coordinates are ${country.latlng[0]}°, ${country.latlng[1]}°.`,
-                "coordinates"
-            )
-        );
-    }
-
     if (Number.isFinite(country.area)) {
         difficult.push(
             createClue(
@@ -55,16 +143,32 @@ export function generateClues(country, countries) {
         );
     }
 
-    if (
-        Array.isArray(country.callingCodes) &&
-        country.callingCodes.length > 0
-    ) {
+    const callingCode = country.callingCodes?.[0];
+
+    if (callingCode && String(callingCode).replace(/\D/g, "") !== "1") {
         difficult.push(
             createClue(
                 "callingCode",
                 "difficult",
-                `Its international calling code is +${country.callingCodes[0]}.`,
+                `Its international calling code is +${callingCode}.`,
                 "callingCode"
+            )
+        );
+    }
+
+    const currency = country.currencies?.find(
+        (item) => item?.code && CURRENCY_NAMES[item.code]
+    );
+
+    if (currency) {
+        const currencyName = CURRENCY_NAMES[currency.code];
+
+        difficult.push(
+            createClue(
+                "currency",
+                "difficult",
+                `Its currency is the ${currencyName}.`,
+                "currency"
             )
         );
     }
@@ -105,11 +209,15 @@ export function generateClues(country, countries) {
     }
 
     if (Array.isArray(country.borders)) {
+        const borderText = country.borders.length === 0
+            ? "It has no land borders with other countries."
+            : `It has ${country.borders.length} neighbouring countries.`;
+
         medium.push(
             createClue(
                 "borderCount",
                 "medium",
-                `It has ${country.borders.length} neighbouring countries.`,
+                borderText,
                 "borderCount"
             )
         );
@@ -130,7 +238,7 @@ export function generateClues(country, countries) {
 
     const neighbouringCountries = (country.borders ?? [])
         .map((code) =>
-            countries.find((item) => item.code === code)?.name
+            countries.find((item) => item.code3 === code)?.name
         )
         .filter(Boolean);
 
@@ -145,14 +253,9 @@ export function generateClues(country, countries) {
         );
     }
 
-    // Select clues in difficulty order.
-    // Randomize the clues within each difficulty group.
-
-    const selected = [
+    return [
         ...shuffle(difficult).slice(0, 2),
         ...shuffle(medium).slice(0, 2),
         ...shuffle(easy).slice(0, 1)
     ];
-
-    return selected;
 }
