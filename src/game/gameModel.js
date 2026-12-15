@@ -13,6 +13,8 @@ const initialState = {
     guessedCountryCodes: [],
     guessError: null,
     guessFeedback: null,
+    neighbourHintLevel: 0,
+    hintPenalty: 0,
     maxGuesses: 5,
     status: "idle",
     score: 0,
@@ -40,14 +42,22 @@ function getCountryNames(country) {
         .map(normalizeGuess);
 }
 
-function calculateScore(wrongGuesses, startedAt, endedAt) {
+function calculateScore(
+    wrongGuesses,
+    startedAt,
+    endedAt,
+    hintPenalty
+) {
     const elapsedIntervals = Math.floor(
         Math.max(0, endedAt - startedAt) / 10000
     );
 
     return Math.max(
         0,
-        1000 - wrongGuesses * 150 - elapsedIntervals * 50
+        1000 -
+            wrongGuesses * 150 -
+            elapsedIntervals * 50 -
+            hintPenalty
     );
 }
 
@@ -163,7 +173,8 @@ const gameSlice = createSlice({
                 state.score = calculateScore(
                     wrongGuesses,
                     state.startedAt,
-                    state.endedAt
+                    state.endedAt,
+                    state.hintPenalty
                 );
 
                 return;
@@ -183,6 +194,30 @@ const gameSlice = createSlice({
                 state.revealedClueCount += 1;
                 state.activeClueIndex = state.revealedClueCount - 1;
             }
+        },
+
+        revealNeighbourOutlines: (state) => {
+            if (
+                state.status !== "playing" ||
+                state.neighbourHintLevel !== 0
+            ) {
+                return;
+            }
+
+            state.neighbourHintLevel = 1;
+            state.hintPenalty += 100;
+        },
+
+        revealNeighbourNames: (state) => {
+            if (
+                state.status !== "playing" ||
+                state.neighbourHintLevel !== 1
+            ) {
+                return;
+            }
+
+            state.neighbourHintLevel = 2;
+            state.hintPenalty += 100;
         },
 
         setActiveClue: (state, action) => {
@@ -213,6 +248,8 @@ const gameSlice = createSlice({
                 state.guessedCountryCodes = [];
                 state.guessError = null;
                 state.guessFeedback = null;
+                state.neighbourHintLevel = 0;
+                state.hintPenalty = 0;
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.startedAt = null;
@@ -234,6 +271,8 @@ const gameSlice = createSlice({
                 state.guessedCountryCodes = [];
                 state.guessError = null;
                 state.guessFeedback = null;
+                state.neighbourHintLevel = 0;
+                state.hintPenalty = 0;
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.startedAt = action.payload.startedAt;
@@ -252,6 +291,8 @@ const gameSlice = createSlice({
 
 export const {
     submitGuess,
+    revealNeighbourOutlines,
+    revealNeighbourNames,
     setActiveClue,
     resetGame
 } = gameSlice.actions;
