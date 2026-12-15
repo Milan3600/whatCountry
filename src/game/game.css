@@ -466,3 +466,23 @@
     }
 }
 
+
+/* Country silhouette clue */
+
+.silhouette-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    margin: 10px 0 24px;
+    background: #f4f6fa;
+    border-radius: 12px;
+}
+
+.country-silhouette {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    height: 200px;
+    object-fit: contain;
+}

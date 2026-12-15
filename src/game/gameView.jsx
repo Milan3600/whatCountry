@@ -1,5 +1,6 @@
 
 import "./game.css";
+import { getCountrySilhouette } from "../country/silhouetteService.js";
 
 function formatElapsedTime(totalSeconds) {
     const minutes = Math.floor(totalSeconds / 60);
@@ -130,6 +131,16 @@ export default function GameView({
                     </div>
 
                     <p className="clue-text">{clue.text}</p>
+
+                    {clue.type === "silhouette" && (
+                        <div className="silhouette-container">
+                            <img
+                                className="country-silhouette"
+                                src={getCountrySilhouette(clue.countryCode)}
+                                alt="Outline of the mystery country"
+                            />
+                        </div>
+                    )}
 
                     <div className="clue-navigation">
                         <button
