@@ -29,7 +29,6 @@ const CURRENCY_NAMES = {
     SEK: "krona",
     ISK: "krona",
     CZK: "koruna",
-    SEK: "krona",
     PLN: "złoty",
     HUF: "forint",
     CHF: "franc",
@@ -116,12 +115,13 @@ function formatNumber(value) {
     return new Intl.NumberFormat("en-US").format(value);
 }
 
-function createClue(id, difficulty, text, type) {
+function createClue(id, difficulty, text, type, extra = {}) {
     return {
         id,
         difficulty,
         text,
-        type
+        type,
+        ...extra
     };
 }
 
@@ -253,9 +253,20 @@ export function generateClues(country, countries) {
         );
     }
 
+    // SILHOUETTE CLUE
+
+    const silhouetteClue = createClue(
+        "silhouette",
+        "medium",
+        "Identify the country from its outline.",
+        "silhouette",
+        { countryCode: country.code }
+    );
+
     return [
         ...shuffle(difficult).slice(0, 2),
-        ...shuffle(medium).slice(0, 2),
-        ...shuffle(easy).slice(0, 1)
+        ...shuffle(medium).slice(0, 1),
+        ...shuffle(easy).slice(0, 1),
+        silhouetteClue
     ];
 }
