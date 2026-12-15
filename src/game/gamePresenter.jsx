@@ -49,6 +49,7 @@ export default function GamePresenter() {
     const score = useSelector(selectScore);
 
     const [currentGuess, setCurrentGuess] = useState("");
+    const [showSuggestions, setShowSuggestions] = useState(true);
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -89,6 +90,7 @@ export default function GamePresenter() {
 
     function startNewGame() {
         setCurrentGuess("");
+        setShowSuggestions(true);
 
         if (
             mode === "unlimited" &&
@@ -101,6 +103,11 @@ export default function GamePresenter() {
                 })
             );
         }
+    }
+
+    function handleGuessChange(value) {
+        setCurrentGuess(value);
+        setShowSuggestions(true);
     }
 
     function handleSubmitGuess(event) {
@@ -118,6 +125,7 @@ export default function GamePresenter() {
         );
 
         setCurrentGuess("");
+        setShowSuggestions(false);
     }
 
     function previousClue() {
@@ -130,6 +138,7 @@ export default function GamePresenter() {
 
     function selectSuggestion(countryName) {
         setCurrentGuess(countryName);
+        setShowSuggestions(false);
     }
 
     function handleRevealNeighbourOutlines() {
@@ -142,7 +151,7 @@ export default function GamePresenter() {
 
     const normalizedInput = normalizeText(currentGuess);
 
-    const countrySuggestions = normalizedInput
+    const countrySuggestions = showSuggestions && normalizedInput
         ? eligibleCountries
             .filter((country) =>
                 normalizeText(country.name).startsWith(normalizedInput)
@@ -221,7 +230,7 @@ export default function GamePresenter() {
             guesses={guesses}
             currentGuess={currentGuess}
             countrySuggestions={countrySuggestions}
-            onGuessChange={setCurrentGuess}
+            onGuessChange={handleGuessChange}
             onSelectSuggestion={selectSuggestion}
             onSubmitGuess={handleSubmitGuess}
             onPreviousClue={previousClue}

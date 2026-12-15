@@ -244,7 +244,7 @@ export default function GameView({
                         </div>
                     )}
 
-                    {clue.type === "neighbours" &&
+                    {clue.type === "borderCount" &&
                         neighbouringCountries.length > 0 && (
                             <div className="neighbour-hint">
                                 {neighbourHintLevel === 0 && (
