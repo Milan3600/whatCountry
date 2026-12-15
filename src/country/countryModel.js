@@ -1,6 +1,7 @@
 
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getAllCountries } from "./countryDataService.js";
+import { UN_MEMBER_COUNTRY_CODES } from "./unMemberCountries.js";
 
 export function createCountry(apiCountry) {
     if (!apiCountry || !apiCountry.alpha2Code || !apiCountry.name) {
@@ -11,6 +12,8 @@ export function createCountry(apiCountry) {
         code: apiCountry.alpha2Code,
         code3: apiCountry.alpha3Code,
         name: apiCountry.name,
+        altSpellings: apiCountry.altSpellings ?? [],
+        nativeName: apiCountry.nativeName ?? null,
         capital: apiCountry.capital ?? null,
         population: apiCountry.population ?? null,
         region: apiCountry.region ?? null,
@@ -22,7 +25,9 @@ export function createCountry(apiCountry) {
         area: apiCountry.area ?? null,
         latlng: apiCountry.latlng ?? null,
         currencies: apiCountry.currencies ?? [],
-        languages: apiCountry.languages ?? []
+        languages: apiCountry.languages ?? [],
+        topLevelDomain: apiCountry.topLevelDomain ?? [],
+        timezones: apiCountry.timezones ?? []
     };
 }
 
@@ -67,6 +72,11 @@ export default countrySlice.reducer;
 
 export const selectCountries = (state) =>
     state.countries.countries;
+
+export const selectUNMemberCountries = (state) =>
+    state.countries.countries.filter(
+        (country) => UN_MEMBER_COUNTRY_CODES.has(country.code)
+    );
 
 export const selectCountriesStatus = (state) =>
     state.countries.status;

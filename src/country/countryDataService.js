@@ -7,7 +7,7 @@ export async function getCountryByCode(code) {
     }
 
     const response = await fetch(
-        `${BASE_URL}/alpha/${encodeURIComponent(code)}`
+        `${BASE_URL}/alpha/${encodeURIComponent(code)}?full=true`
     );
 
     if (!response.ok) {
@@ -18,7 +18,7 @@ export async function getCountryByCode(code) {
 }
 
 export async function getAllCountries() {
-    const response = await fetch(`${BASE_URL}/countries`);
+    const response = await fetch(`${BASE_URL}/countries?full=true`);
 
     if (!response.ok) {
         throw new Error(`Country list request failed: ${response.status}`);
