@@ -231,6 +231,7 @@ export default function GamePresenter() {
             onRevealNeighbourNames={handleRevealNeighbourNames}
             neighbourHintLevel={game.neighbourHintLevel}
             score={score}
+            scoreBreakdown={game.scoreBreakdown}
             mysteryCountryName={game.mysteryCountry?.name}
             mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
             mysteryCountryFlag={game.mysteryCountry?.flag}

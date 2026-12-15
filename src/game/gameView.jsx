@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import "./game.css";
 import { getCountrySilhouette } from "../country/silhouetteService.js";
 
@@ -30,12 +31,20 @@ export default function GameView({
     onRevealNeighbourNames,
     neighbourHintLevel,
     score,
+    scoreBreakdown,
     mysteryCountryName,
     mysteryCountryFlagImage,
     mysteryCountryFlag,
     elapsedTime
 }) {
+    const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
+
     const formattedTime = formatElapsedTime(elapsedTime);
+
+    function handlePlayAgain() {
+        setShowScoreBreakdown(false);
+        onPlayAgain();
+    }
 
     if (status === "loading") {
         return (
@@ -54,7 +63,7 @@ export default function GameView({
                 <div className="game-message-card">
                     <h1>Something went wrong</h1>
                     <p>{error}</p>
-                    <button className="game-primary-button" onClick={onPlayAgain}>
+                    <button className="game-primary-button" onClick={handlePlayAgain}>
                         Try again
                     </button>
                 </div>
@@ -89,9 +98,70 @@ export default function GameView({
                     </div>
 
                     {status === "won" ? (
-                        <p className="game-result-score">
-                            Your score: <strong>{score}</strong>
-                        </p>
+                        <>
+                            <p className="game-result-score">
+                                Your score: <strong>{score}</strong>
+                            </p>
+
+                            {scoreBreakdown && (
+                                <section className="score-breakdown">
+                                    <button
+                                        type="button"
+                                        className="score-breakdown-toggle"
+                                        onClick={() =>
+                                            setShowScoreBreakdown((visible) => !visible)
+                                        }
+                                        aria-expanded={showScoreBreakdown}
+                                    >
+                                        {showScoreBreakdown ? "Hide" : "How was my score calculated?"}
+                                        <span aria-hidden="true">
+                                            {showScoreBreakdown ? " ▲" : " ▼"}
+                                        </span>
+                                    </button>
+
+                                    {showScoreBreakdown && (
+                                        <div className="score-breakdown-details">
+                                            <div className="score-breakdown-row">
+                                                <span>Starting score</span>
+                                                <span>+{scoreBreakdown.startingScore}</span>
+                                            </div>
+
+                                            <div className="score-breakdown-row">
+                                                <span>
+                                                    Wrong guesses ({scoreBreakdown.wrongGuessCount})
+                                                </span>
+                                                <span>
+                                                    −{scoreBreakdown.wrongGuessPenalty}
+                                                </span>
+                                            </div>
+
+                                            <div className="score-breakdown-row">
+                                                <span>
+                                                    Time ({scoreBreakdown.elapsedIntervals} × 10 seconds)
+                                                </span>
+                                                <span>
+                                                    −{scoreBreakdown.timePenalty}
+                                                </span>
+                                            </div>
+
+                                            <div className="score-breakdown-row">
+                                                <span>
+                                                    Neighbour hints ({scoreBreakdown.hintCount})
+                                                </span>
+                                                <span>
+                                                    −{scoreBreakdown.hintPenalty}
+                                                </span>
+                                            </div>
+
+                                            <div className="score-breakdown-row score-breakdown-total">
+                                                <strong>Final score</strong>
+                                                <strong>{scoreBreakdown.finalScore}</strong>
+                                            </div>
+                                        </div>
+                                    )}
+                                </section>
+                            )}
+                        </>
                     ) : (
                         <p>You used all your guesses.</p>
                     )}
@@ -100,7 +170,7 @@ export default function GameView({
                         Time played: <strong>{formattedTime}</strong>
                     </p>
 
-                    <button className="game-primary-button" onClick={onPlayAgain}>
+                    <button className="game-primary-button" onClick={handlePlayAgain}>
                         Play again
                     </button>
 
