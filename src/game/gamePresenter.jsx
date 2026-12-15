@@ -1,6 +1,7 @@
-import { connect } from "react-redux";
-import { useParams } from "react-router-dom";
+
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
 
 import GameView from "./gameView.jsx";
 
@@ -21,30 +22,54 @@ import {
     selectCountriesStatus
 } from "../country/countryModel.js";
 
-function GamePresenter({
-    countries,
-    countriesStatus,
-    game,
-    status,
-    clue,
-    revealedClueCount,
-    guesses,
-    score,
-    startGame,
-    makeGuess,
-    changeClue
-}) {
+export default function GamePresenter() {
     const { mode } = useParams();
+    const dispatch = useDispatch();
+
+    // Get application state from Redux.
+    const countries = useSelector(selectCountries);
+    const countriesStatus = useSelector(selectCountriesStatus);
+
+    const game = useSelector(selectGame);
+    const status = useSelector(selectGameStatus);
+    const clue = useSelector(selectCurrentClue);
+    const revealedClueCount = useSelector(selectRevealedClueCount);
+    const guesses = useSelector(selectGuesses);
+    const score = useSelector(selectScore);
+
+    // Local state for the input field.
     const [currentGuess, setCurrentGuess] = useState("");
 
+    // Start a game when the country data has loaded.
+    useEffect(() => {
+        if (
+            mode === "unlimited" &&
+            countriesStatus === "succeeded" &&
+            game.status === "idle"
+        ) {
+            dispatch(startUnlimitedGame(countries));
+        }
+    }, [
+        mode,
+        countriesStatus,
+        game.status,
+        countries,
+        dispatch
+    ]);
+
+    // Start another game.
     function startNewGame() {
         setCurrentGuess("");
 
-        if (mode === "unlimited" && countriesStatus === "succeeded") {
-            startGame(countries);
+        if (
+            mode === "unlimited" &&
+            countriesStatus === "succeeded"
+        ) {
+            dispatch(startUnlimitedGame(countries));
         }
     }
 
+    // Submit the user's guess.
     function handleSubmitGuess(event) {
         event.preventDefault();
 
@@ -52,23 +77,30 @@ function GamePresenter({
             return;
         }
 
-        makeGuess({
-            guess: currentGuess,
-            submittedAt: Date.now()
-        });
+        dispatch(
+            submitGuess({
+                guess: currentGuess,
+                submittedAt: Date.now()
+            })
+        );
 
         setCurrentGuess("");
     }
 
+    // Navigate between revealed clues.
     function previousClue() {
-        changeClue(game.activeClueIndex - 1);
+        dispatch(setActiveClue(game.activeClueIndex - 1));
     }
 
     function nextClue() {
-        changeClue(game.activeClueIndex + 1);
+        dispatch(setActiveClue(game.activeClueIndex + 1));
     }
 
-    if (countriesStatus === "loading" || countriesStatus === "idle") {
+    // Loading country data.
+    if (
+        countriesStatus === "loading" ||
+        countriesStatus === "idle"
+    ) {
         return (
             <main>
                 <h1>What Country?</h1>
@@ -77,6 +109,7 @@ function GamePresenter({
         );
     }
 
+    // Country API error.
     if (countriesStatus === "failed") {
         return (
             <main>
@@ -86,6 +119,7 @@ function GamePresenter({
         );
     }
 
+    // Daily mode is not implemented yet.
     if (mode !== "unlimited") {
         return (
             <main>
@@ -95,32 +129,26 @@ function GamePresenter({
         );
     }
 
-    // Start the first game when entering Unlimited mode.
-useEffect(() => {
+    // Game is starting.
     if (
-        mode === "unlimited" &&
-        countriesStatus === "succeeded" &&
-        game.status === "idle"
+        game.status === "idle" ||
+        game.status === "loading"
     ) {
-        startGame(countries);
+        return (
+            <main>
+                <h1>What Country?</h1>
+                <p>Starting your game...</p>
+            </main>
+        );
     }
-}, [mode, countriesStatus, game.status, countries, startGame]);
 
+    // Add the active clue index for the View.
     const displayedClue = clue
         ? {
             ...clue,
             index: game.activeClueIndex
         }
         : null;
-
-    if (game.status === "idle" || game.status === "loading") {
-    return (
-        <main>
-            <h1>What Country?</h1>
-            <p>Starting your game...</p>
-        </main>
-    );
-}
 
     return (
         <GameView
@@ -141,30 +169,3 @@ useEffect(() => {
         />
     );
 }
-
-const mapStateToProps = (state) => ({
-    countries: selectCountries(state),
-    countriesStatus: selectCountriesStatus(state),
-    game: selectGame(state),
-    status: selectGameStatus(state),
-    clue: selectCurrentClue(state),
-    revealedClueCount: selectRevealedClueCount(state),
-    guesses: selectGuesses(state),
-    score: selectScore(state)
-});
-
-const mapDispatchToProps = (dispatch) => ({
-    startGame: (countries) =>
-        dispatch(startUnlimitedGame(countries)),
-
-    makeGuess: (guessData) =>
-        dispatch(submitGuess(guessData)),
-
-    changeClue: (index) =>
-        dispatch(setActiveClue(index))
-});
-
-export default connect(
-    mapStateToProps,
-    mapDispatchToProps
-)(GamePresenter);

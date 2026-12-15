@@ -1,6 +1,6 @@
 
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { generateClues } from "./clueGenerator.js";
+import { generateClues } from "./clueGeneratorModel.js";
 
 const initialState = {
     mode: null,
