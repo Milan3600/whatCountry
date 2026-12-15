@@ -98,6 +98,11 @@
     color: #347347;
 }
 
+.clue-difficulty.special {
+    background: #eee7ff;
+    color: #6941c6;
+}
+
 .clue-text {
     min-height: 80px;
     display: flex;
