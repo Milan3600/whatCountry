@@ -1,4 +1,3 @@
-
 import {
     BrowserRouter,
     Routes,
@@ -7,6 +6,7 @@ import {
 
 import HomePresenter from "../home/homePresenter.jsx";
 import GamePresenter from "../game/gamePresenter.jsx";
+import AuthPresenter from "../auth/authPresenter.jsx";
 import NavigationView from "./navigationView.jsx";
 
 export default function AppPresenter() {
@@ -14,6 +14,8 @@ export default function AppPresenter() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<HomePresenter />} />
+
+                <Route path="/login" element={<AuthPresenter />} />
 
                 <Route
                     path="/game/:mode"

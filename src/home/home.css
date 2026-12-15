@@ -119,3 +119,30 @@
         font-size: 23px;
     }
 }
+
+.home-user {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.home-user-email {
+    color: #666;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    .home-header {
+        flex-wrap: wrap;
+    }
+
+    .home-user {
+        flex-wrap: wrap;
+    }
+
+    .home-user-email {
+        display: none;
+    }
+}

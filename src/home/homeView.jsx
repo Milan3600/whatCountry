@@ -1,11 +1,13 @@
-
 import "./home.css";
 
 export default function HomeView({
+    user,
     onPlayDaily,
     onPlayUnlimited,
     onLeaderboard,
-    onProfile
+    onProfile,
+    onLogin,
+    onLogout
 }) {
     return (
         <main className="home-page">
@@ -19,12 +21,43 @@ export default function HomeView({
 
                 <h1 className="logo">What Country?</h1>
 
-                <button
-                    className="nav-button"
-                    onClick={onProfile}
-                >
-                    Profile
-                </button>
+                {user ? (
+                    <div className="home-user">
+                        <span className="home-user-email">
+                            {user.email}
+                        </span>
+
+                        <button
+                            className="nav-button"
+                            onClick={onLogout}
+                        >
+                            Log out
+                        </button>
+
+                        <button
+                            className="nav-button"
+                            onClick={onProfile}
+                        >
+                            Profile
+                        </button>
+                    </div>
+                ) : (
+                    <div className="home-user">
+                        <button
+                            className="nav-button"
+                            onClick={onLogin}
+                        >
+                            Log in
+                        </button>
+
+                        <button
+                            className="nav-button"
+                            onClick={onProfile}
+                        >
+                            Profile
+                        </button>
+                    </div>
+                )}
             </header>
 
             <section className="home-content">
@@ -40,7 +73,10 @@ export default function HomeView({
                         onClick={onPlayDaily}
                     >
                         <span>Play Daily</span>
-                        <small>Everyone gets the same country today</small>
+                        <small>
+                            Everyone gets the same country today
+                            {user ? "" : " — login required"}
+                        </small>
                     </button>
 
                     <button
