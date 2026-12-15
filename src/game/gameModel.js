@@ -12,6 +12,7 @@ const initialState = {
     guesses: [],
     guessedCountryCodes: [],
     guessError: null,
+    guessFeedback: null,
     maxGuesses: 5,
     status: "idle",
     score: 0,
@@ -132,6 +133,7 @@ const gameSlice = createSlice({
             if (!matchedCountry) {
                 state.guessError =
                     "Please enter a valid UN member country.";
+                state.guessFeedback = null;
                 return;
             }
 
@@ -139,10 +141,12 @@ const gameSlice = createSlice({
             // even when a different alternative name is used.
             if (state.guessedCountryCodes.includes(matchedCountry.code)) {
                 state.guessError = "You have already guessed that country.";
+                state.guessFeedback = null;
                 return;
             }
 
             state.guessError = null;
+            state.guessFeedback = null;
             state.guesses.push(cleanedGuess);
             state.guessedCountryCodes.push(matchedCountry.code);
 
@@ -171,6 +175,9 @@ const gameSlice = createSlice({
                 state.score = 0;
                 return;
             }
+
+            // A valid but incorrect guess reveals the next clue.
+            state.guessFeedback = "incorrect";
 
             if (state.revealedClueCount < state.clues.length) {
                 state.revealedClueCount += 1;
@@ -205,6 +212,7 @@ const gameSlice = createSlice({
                 state.guesses = [];
                 state.guessedCountryCodes = [];
                 state.guessError = null;
+                state.guessFeedback = null;
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.startedAt = null;
@@ -225,6 +233,7 @@ const gameSlice = createSlice({
                 state.guesses = [];
                 state.guessedCountryCodes = [];
                 state.guessError = null;
+                state.guessFeedback = null;
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.startedAt = action.payload.startedAt;

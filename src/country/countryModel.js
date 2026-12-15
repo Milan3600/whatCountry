@@ -1,5 +1,10 @@
 
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import {
+    createAsyncThunk,
+    createSelector,
+    createSlice
+} from "@reduxjs/toolkit";
+
 import { getAllCountries } from "./countryDataService.js";
 import { UN_MEMBER_COUNTRY_CODES } from "./unMemberCountries.js";
 
@@ -31,7 +36,6 @@ export function createCountry(apiCountry) {
     };
 }
 
-// Fetch and normalise the country list.
 export const loadCountries = createAsyncThunk(
     "countries/loadCountries",
     async () => {
@@ -73,10 +77,14 @@ export default countrySlice.reducer;
 export const selectCountries = (state) =>
     state.countries.countries;
 
-export const selectUNMemberCountries = (state) =>
-    state.countries.countries.filter(
-        (country) => UN_MEMBER_COUNTRY_CODES.has(country.code)
-    );
+// Memoized selector: recalculates only when the country list changes.
+export const selectUNMemberCountries = createSelector(
+    [selectCountries],
+    (countries) =>
+        countries.filter((country) =>
+            UN_MEMBER_COUNTRY_CODES.has(country.code)
+        )
+);
 
 export const selectCountriesStatus = (state) =>
     state.countries.status;
