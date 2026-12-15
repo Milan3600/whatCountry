@@ -341,6 +341,15 @@
     margin-top: 22px;
 }
 
+.game-result-time {
+    font-size: 15px;
+    margin-top: 12px;
+}
+
+.game-result-time strong {
+    color: #315f9e;
+}
+
 .guess-error {
     color: #b33b3b;
     font-size: 14px;
@@ -401,3 +410,59 @@
         padding: 30px 20px;
     }
 }
+
+
+/* Feedback after an incorrect guess */
+
+.game-feedback {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: #fff3e0;
+    color: #885619;
+    font-size: 14px;
+    line-height: 1.5;
+    animation: feedback-appear 0.25s ease-out;
+}
+
+.game-feedback strong {
+    color: #70420d;
+}
+
+/* Subtle animation when changing clues */
+
+.game-clue {
+    animation: clue-appear 0.3s ease-out;
+}
+
+@keyframes clue-appear {
+    from {
+        opacity: 0.65;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes feedback-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-clue,
+    .game-feedback {
+        animation: none;
+    }
+}
+

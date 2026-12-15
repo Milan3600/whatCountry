@@ -47,6 +47,7 @@ export default function GamePresenter() {
     const score = useSelector(selectScore);
 
     const [currentGuess, setCurrentGuess] = useState("");
+    const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
         if (
@@ -69,6 +70,21 @@ export default function GamePresenter() {
         countries,
         dispatch
     ]);
+
+    // Update the visible timer while a game is running.
+    useEffect(() => {
+        if (game.status !== "playing" || !game.startedAt) {
+            return;
+        }
+
+        setNow(Date.now());
+
+        const intervalId = setInterval(() => {
+            setNow(Date.now());
+        }, 1000);
+
+        return () => clearInterval(intervalId);
+    }, [game.status, game.startedAt]);
 
     function startNewGame() {
         setCurrentGuess("");
@@ -126,6 +142,15 @@ export default function GamePresenter() {
             .map((country) => country.name)
         : [];
 
+    const elapsedTime = game.startedAt
+        ? Math.max(
+            0,
+            Math.floor(
+                ((game.endedAt ?? now) - game.startedAt) / 1000
+            )
+        )
+        : 0;
+
     if (
         countriesStatus === "loading" ||
         countriesStatus === "idle"
@@ -175,11 +200,13 @@ export default function GamePresenter() {
         }
         : null;
 
+
     return (
         <GameView
             status={status}
             error={game.error}
             guessError={game.guessError}
+            guessFeedback={game.guessFeedback}
             clue={displayedClue}
             revealedClueCount={revealedClueCount}
             maxGuesses={game.maxGuesses}
@@ -194,6 +221,7 @@ export default function GamePresenter() {
             onPlayAgain={startNewGame}
             score={score}
             mysteryCountryName={game.mysteryCountry?.name}
+            elapsedTime={elapsedTime}
         />
     );
 }

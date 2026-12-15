@@ -1,10 +1,18 @@
 
 import "./game.css";
 
+function formatElapsedTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
 export default function GameView({
     status,
     error,
     guessError,
+    guessFeedback,
     clue,
     revealedClueCount,
     maxGuesses,
@@ -18,8 +26,11 @@ export default function GameView({
     onNextClue,
     onPlayAgain,
     score,
-    mysteryCountryName
+    mysteryCountryName,
+    elapsedTime
 }) {
+    const formattedTime = formatElapsedTime(elapsedTime);
+
     if (status === "loading") {
         return (
             <main className="game-page">
@@ -64,6 +75,10 @@ export default function GameView({
                         <p>You used all your guesses.</p>
                     )}
 
+                    <p className="game-result-time">
+                        Time played: <strong>{formattedTime}</strong>
+                    </p>
+
                     <button className="game-primary-button" onClick={onPlayAgain}>
                         Play again
                     </button>
@@ -95,12 +110,15 @@ export default function GameView({
                         ← Back to Home
                     </a>
 
-                    <p className="game-eyebrow">UNLIMITED MODE</p>
+                    <p className="game-eyebrow">
+                        UNLIMITED MODE · TIME {formattedTime}
+                    </p>
+
                     <h1>What Country?</h1>
                     <p>Guess the mystery country using the clues below.</p>
                 </header>
 
-                <section className="game-clue">
+                <section className="game-clue" key={clue.index}>
                     <div className="clue-top-row">
                         <span className="clue-number">
                             Clue {clue.index + 1} of 5
@@ -188,6 +206,13 @@ export default function GameView({
                     {guessError && (
                         <p className="guess-error" role="alert">
                             {guessError}
+                        </p>
+                    )}
+
+                    {guessFeedback === "incorrect" && (
+                        <p className="game-feedback" role="status">
+                            <strong>Not quite!</strong> Try another country.
+                            A new clue has been revealed.
                         </p>
                     )}
                 </section>
