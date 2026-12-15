@@ -272,7 +272,7 @@ export function generateClues(country, countries) {
 
         ordinaryClues[replacementIndex] = createClue(
             "flag",
-            replacedClue.difficulty,
+            "special",
             "Identify the country from its flag.",
             "flag",
             { flagImage: country.flagImage }
@@ -283,7 +283,7 @@ export function generateClues(country, countries) {
 
     const silhouetteClue = createClue(
         "silhouette",
-        "medium",
+        "special",
         "Identify the country from its outline.",
         "silhouette",
         { countryCode: country.code }
