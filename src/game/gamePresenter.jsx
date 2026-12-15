@@ -221,6 +221,8 @@ export default function GamePresenter() {
             onPlayAgain={startNewGame}
             score={score}
             mysteryCountryName={game.mysteryCountry?.name}
+            mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
+            mysteryCountryFlag={game.mysteryCountry?.flag}
             elapsedTime={elapsedTime}
         />
     );

@@ -28,6 +28,8 @@ export default function GameView({
     onPlayAgain,
     score,
     mysteryCountryName,
+    mysteryCountryFlagImage,
+    mysteryCountryFlag,
     elapsedTime
 }) {
     const formattedTime = formatElapsedTime(elapsedTime);
@@ -66,7 +68,22 @@ export default function GameView({
                     </p>
 
                     <h1>{status === "won" ? "You got it!" : "Game over!"}</h1>
-                    <h2>{mysteryCountryName}</h2>
+
+                    <div className="result-country">
+                        {mysteryCountryFlagImage ? (
+                            <img
+                                className="result-country-flag"
+                                src={mysteryCountryFlagImage}
+                                alt={`${mysteryCountryName} flag`}
+                            />
+                        ) : (
+                            <span className="result-country-flag-emoji" aria-hidden="true">
+                                {mysteryCountryFlag}
+                            </span>
+                        )}
+
+                        <h2>{mysteryCountryName}</h2>
+                    </div>
 
                     {status === "won" ? (
                         <p className="game-result-score">
@@ -138,6 +155,16 @@ export default function GameView({
                                 className="country-silhouette"
                                 src={getCountrySilhouette(clue.countryCode)}
                                 alt="Outline of the mystery country"
+                            />
+                        </div>
+                    )}
+
+                    {clue.type === "flag" && (
+                        <div className="flag-clue-container">
+                            <img
+                                className="flag-clue-image"
+                                src={clue.flagImage}
+                                alt="Flag of the mystery country"
                             />
                         </div>
                     )}

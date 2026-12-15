@@ -486,3 +486,52 @@
     height: 200px;
     object-fit: contain;
 }
+
+
+/* Flag clue */
+
+.flag-clue-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    margin: 10px 0 24px;
+    background: #f4f6fa;
+    border-radius: 12px;
+}
+
+.flag-clue-image {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    max-height: 180px;
+    object-fit: contain;
+}
+
+/* Country flag on the result screen */
+
+.result-country {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.result-country-flag {
+    display: block;
+    width: 160px;
+    max-height: 110px;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.result-country-flag-emoji {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.result-country h2 {
+    margin: 0;
+}
