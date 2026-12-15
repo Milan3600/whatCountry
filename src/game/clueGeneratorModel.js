@@ -254,10 +254,9 @@ export function generateClues(country, countries) {
             createClue(
                 "neighbours",
                 "easy",
-                `It shares land borders with ${neighbouringCountries
-                    .map((item) => item.name)
-                    .join(", ")}.`,
-                "neighbours"
+                `It has ${neighbouringCountries.length} neighbouring countries.`,
+                "neighbours",
+                { neighbouringCountries }
             )
         );
     }
