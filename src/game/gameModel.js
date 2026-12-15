@@ -18,6 +18,7 @@ const initialState = {
     maxGuesses: 5,
     status: "idle",
     score: 0,
+    scoreBreakdown: null,
     startedAt: null,
     endedAt: null,
     error: null
@@ -52,13 +53,28 @@ function calculateScore(
         Math.max(0, endedAt - startedAt) / 10000
     );
 
-    return Math.max(
+    const startingScore = 1000;
+    const wrongGuessPenalty = wrongGuesses * 150;
+    const timePenalty = elapsedIntervals * 50;
+
+    const finalScore = Math.max(
         0,
-        1000 -
-            wrongGuesses * 150 -
-            elapsedIntervals * 50 -
+        startingScore -
+            wrongGuessPenalty -
+            timePenalty -
             hintPenalty
     );
+
+    return {
+        startingScore,
+        wrongGuessCount: wrongGuesses,
+        wrongGuessPenalty,
+        elapsedIntervals,
+        timePenalty,
+        hintCount: hintPenalty / 100,
+        hintPenalty,
+        finalScore
+    };
 }
 
 function shuffle(items) {
@@ -72,7 +88,6 @@ function shuffle(items) {
     return result;
 }
 
-// Start a new Unlimited game using only eligible UN member countries.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
     async ({ countries, allCountries }, { rejectWithValue }) => {
@@ -139,7 +154,6 @@ const gameSlice = createSlice({
                     getCountryNames(country).includes(normalizedGuess)
             );
 
-            // Invalid input does not consume an attempt.
             if (!matchedCountry) {
                 state.guessError =
                     "Please enter a valid UN member country.";
@@ -147,8 +161,6 @@ const gameSlice = createSlice({
                 return;
             }
 
-            // Do not allow the same country to be guessed twice,
-            // even when a different alternative name is used.
             if (state.guessedCountryCodes.includes(matchedCountry.code)) {
                 state.guessError = "You have already guessed that country.";
                 state.guessFeedback = null;
@@ -170,12 +182,14 @@ const gameSlice = createSlice({
 
                 const wrongGuesses = state.guesses.length - 1;
 
-                state.score = calculateScore(
+                state.scoreBreakdown = calculateScore(
                     wrongGuesses,
                     state.startedAt,
                     state.endedAt,
                     state.hintPenalty
                 );
+
+                state.score = state.scoreBreakdown.finalScore;
 
                 return;
             }
@@ -184,10 +198,10 @@ const gameSlice = createSlice({
                 state.status = "lost";
                 state.endedAt = endTime;
                 state.score = 0;
+                state.scoreBreakdown = null;
                 return;
             }
 
-            // A valid but incorrect guess reveals the next clue.
             state.guessFeedback = "incorrect";
 
             if (state.revealedClueCount < state.clues.length) {
@@ -252,6 +266,7 @@ const gameSlice = createSlice({
                 state.hintPenalty = 0;
                 state.maxGuesses = 5;
                 state.score = 0;
+                state.scoreBreakdown = null;
                 state.startedAt = null;
                 state.endedAt = null;
                 state.status = "loading";
@@ -275,6 +290,7 @@ const gameSlice = createSlice({
                 state.hintPenalty = 0;
                 state.maxGuesses = 5;
                 state.score = 0;
+                state.scoreBreakdown = null;
                 state.startedAt = action.payload.startedAt;
                 state.endedAt = null;
                 state.status = "playing";
