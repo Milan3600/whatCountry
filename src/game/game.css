@@ -1,0 +1,403 @@
+
+.game-page {
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 40px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: #f4f6fa;
+    color: #202b3c;
+    font-family: Arial, sans-serif;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.game-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.game-header h1,
+.game-message-card h1,
+.game-result-card h1 {
+    margin: 12px 0;
+    font-size: 36px;
+}
+
+.game-header > p:last-child {
+    color: #687386;
+    margin-top: 8px;
+}
+
+.game-eyebrow {
+    color: #5875a5;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin: 24px 0 8px;
+}
+
+.game-home-link {
+    color: #456da8;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.game-home-link:hover {
+    text-decoration: underline;
+}
+
+/* Clue card */
+
+.game-clue {
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(30, 50, 80, 0.07);
+    margin-bottom: 24px;
+}
+
+.clue-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.clue-number {
+    color: #687386;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.clue-difficulty {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.clue-difficulty.difficult {
+    background: #fce8e8;
+    color: #a33a3a;
+}
+
+.clue-difficulty.medium {
+    background: #fff2d9;
+    color: #936315;
+}
+
+.clue-difficulty.easy {
+    background: #e3f3e7;
+    color: #347347;
+}
+
+.clue-text {
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    font-size: 22px;
+    line-height: 1.5;
+    font-weight: 500;
+    margin: 24px 0;
+}
+
+.clue-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid #edf0f4;
+    padding-top: 18px;
+}
+
+.clue-navigation-count {
+    color: #687386;
+    font-size: 13px;
+}
+
+/* Guess form */
+
+.game-guess {
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(30, 50, 80, 0.07);
+    margin-bottom: 24px;
+}
+
+.guess-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.guess-heading h2,
+.game-previous-guesses h2 {
+    font-size: 19px;
+    margin: 0;
+}
+
+.guess-counter {
+    color: #687386;
+    font-size: 13px;
+}
+
+.guess-form {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.guess-input-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.guess-input-wrapper input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border: 1px solid #ccd3df;
+    border-radius: 9px;
+    font-size: 15px;
+    outline: none;
+}
+
+.guess-input-wrapper input:focus {
+    border-color: #527bb5;
+    box-shadow: 0 0 0 3px rgba(82, 123, 181, 0.13);
+}
+
+/* Autocomplete dropdown */
+
+.country-suggestions {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    background: white;
+    border: 1px solid #d9dfe8;
+    border-radius: 9px;
+    box-shadow: 0 6px 18px rgba(30, 50, 80, 0.13);
+}
+
+.country-suggestions li {
+    margin: 0;
+}
+
+.country-suggestions button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    background: white;
+    color: #202b3c;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.country-suggestions button:hover {
+    background: #edf3fb;
+}
+
+/* Buttons */
+
+.game-primary-button,
+.game-secondary-button {
+    border: none;
+    border-radius: 9px;
+    padding: 13px 18px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.game-primary-button {
+    background: #315f9e;
+    color: white;
+}
+
+.game-primary-button:hover:not(:disabled) {
+    background: #254c82;
+}
+
+.game-secondary-button {
+    background: #edf1f7;
+    color: #354b68;
+}
+
+.game-secondary-button:hover:not(:disabled) {
+    background: #dfe6f0;
+}
+
+.game-primary-button:disabled,
+.game-secondary-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Previous guesses */
+
+.game-previous-guesses {
+    background: white;
+    padding: 24px 28px;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(30, 50, 80, 0.07);
+}
+
+.game-previous-guesses h2 {
+    margin-bottom: 16px;
+}
+
+.no-guesses {
+    color: #8791a0;
+    font-size: 14px;
+    margin: 0;
+}
+
+.guess-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.guess-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #edf0f4;
+    font-size: 14px;
+}
+
+.incorrect-label {
+    color: #b34b4b;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* Loading, error and result screens */
+
+.game-message-card,
+.game-result-card {
+    width: 100%;
+    max-width: 480px;
+    box-sizing: border-box;
+    margin: 80px auto;
+    padding: 40px 28px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(30, 50, 80, 0.07);
+    text-align: center;
+}
+
+.game-message-card p,
+.game-result-card p {
+    color: #687386;
+    line-height: 1.5;
+}
+
+.game-message-card .game-primary-button,
+.game-result-card .game-primary-button {
+    margin-top: 18px;
+}
+
+.game-result-card h2 {
+    font-size: 26px;
+    margin: 18px 0;
+}
+
+.game-result-score {
+    font-size: 18px;
+}
+
+.game-result-score strong {
+    color: #315f9e;
+    font-size: 24px;
+}
+
+.game-result-card .game-home-link {
+    display: block;
+    margin-top: 22px;
+}
+
+.guess-error {
+    color: #b33b3b;
+    font-size: 14px;
+    margin: 12px 0 0;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+    .game-page {
+        padding: 24px 14px;
+    }
+
+    .game-header {
+        margin-bottom: 24px;
+    }
+
+    .game-header h1,
+    .game-message-card h1,
+    .game-result-card h1 {
+        font-size: 29px;
+    }
+
+    .game-clue,
+    .game-guess {
+        padding: 20px;
+    }
+
+    .clue-text {
+        font-size: 19px;
+        min-height: 70px;
+    }
+
+    .guess-form {
+        flex-direction: column;
+    }
+
+    .guess-input-wrapper {
+        width: 100%;
+    }
+
+    .guess-form .game-primary-button {
+        width: 100%;
+    }
+
+    .guess-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .game-previous-guesses {
+        padding: 20px;
+    }
+
+    .game-message-card,
+    .game-result-card {
+        margin: 40px auto;
+        padding: 30px 20px;
+    }
+}

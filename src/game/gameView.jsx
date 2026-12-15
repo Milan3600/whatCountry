@@ -1,4 +1,6 @@
 
+import "./game.css";
+
 export default function GameView({
     status,
     error,
@@ -21,8 +23,10 @@ export default function GameView({
     if (status === "loading") {
         return (
             <main className="game-page">
-                <h1>What Country?</h1>
-                <p>Loading your game...</p>
+                <div className="game-message-card">
+                    <h1>What Country?</h1>
+                    <p>Loading your game...</p>
+                </div>
             </main>
         );
     }
@@ -30,9 +34,13 @@ export default function GameView({
     if (status === "failed") {
         return (
             <main className="game-page">
-                <h1>Something went wrong</h1>
-                <p>{error}</p>
-                <button onClick={onPlayAgain}>Try again</button>
+                <div className="game-message-card">
+                    <h1>Something went wrong</h1>
+                    <p>{error}</p>
+                    <button className="game-primary-button" onClick={onPlayAgain}>
+                        Try again
+                    </button>
+                </div>
             </main>
         );
     }
@@ -40,17 +48,30 @@ export default function GameView({
     if (status === "won" || status === "lost") {
         return (
             <main className="game-page">
-                <h1>{status === "won" ? "You got it!" : "Game over!"}</h1>
-                <h2>{mysteryCountryName}</h2>
+                <div className="game-result-card">
+                    <p className="game-eyebrow">
+                        {status === "won" ? "Congratulations!" : "Better luck next time"}
+                    </p>
 
-                {status === "won" ? (
-                    <p>Your score: {score}</p>
-                ) : (
-                    <p>You used all your guesses.</p>
-                )}
+                    <h1>{status === "won" ? "You got it!" : "Game over!"}</h1>
+                    <h2>{mysteryCountryName}</h2>
 
-                <button onClick={onPlayAgain}>Play again</button>
-                <a href="/">Back to Home</a>
+                    {status === "won" ? (
+                        <p className="game-result-score">
+                            Your score: <strong>{score}</strong>
+                        </p>
+                    ) : (
+                        <p>You used all your guesses.</p>
+                    )}
+
+                    <button className="game-primary-button" onClick={onPlayAgain}>
+                        Play again
+                    </button>
+
+                    <a className="game-home-link" href="/">
+                        Back to Home
+                    </a>
+                </div>
             </main>
         );
     }
@@ -58,101 +79,140 @@ export default function GameView({
     if (!clue) {
         return (
             <main className="game-page">
-                <h1>What Country?</h1>
-                <p>Preparing your clues...</p>
+                <div className="game-message-card">
+                    <h1>What Country?</h1>
+                    <p>Preparing your clues...</p>
+                </div>
             </main>
         );
     }
 
     return (
         <main className="game-page">
-            <header>
-                <a href="/">Back to Home</a>
-                <h1>What Country?</h1>
-                <p>Guess the mystery country!</p>
-            </header>
+            <div className="game-container">
+                <header className="game-header">
+                    <a className="game-home-link" href="/">
+                        ← Back to Home
+                    </a>
 
-            <section className="game-clue">
-                <p>Clue {revealedClueCount} of 5</p>
-                <h2>{clue.difficulty}</h2>
-                <p>{clue.text}</p>
+                    <p className="game-eyebrow">UNLIMITED MODE</p>
+                    <h1>What Country?</h1>
+                    <p>Guess the mystery country using the clues below.</p>
+                </header>
 
-                <div className="clue-navigation">
-                    <button
-                        onClick={onPreviousClue}
-                        disabled={clue.index === 0}
-                    >
-                        Previous clue
-                    </button>
+                <section className="game-clue">
+                    <div className="clue-top-row">
+                        <span className="clue-number">
+                            Clue {clue.index + 1} of 5
+                        </span>
 
-                    <button
-                        onClick={onNextClue}
-                        disabled={clue.index >= revealedClueCount - 1}
-                    >
-                        Next clue
-                    </button>
-                </div>
-            </section>
+                        <span className={`clue-difficulty ${clue.difficulty}`}>
+                            {clue.difficulty}
+                        </span>
+                    </div>
 
-            <section className="game-guess">
-                <p>
-                    Incorrect guesses: {guesses.length} / {maxGuesses}
-                </p>
+                    <p className="clue-text">{clue.text}</p>
 
-                <form onSubmit={onSubmitGuess}>
-                    <input
-                        type="text"
-                        value={currentGuess}
-                        onChange={(event) =>
-                            onGuessChange(event.target.value)
-                        }
-                        placeholder="Enter a country..."
-                        aria-label="Your country guess"
-                        autoComplete="off"
-                    />
+                    <div className="clue-navigation">
+                        <button
+                            className="game-secondary-button"
+                            onClick={onPreviousClue}
+                            disabled={clue.index === 0}
+                        >
+                            ← Previous
+                        </button>
 
-                    {countrySuggestions.length > 0 && (
-                        <ul className="country-suggestions">
-                            {countrySuggestions.map((country) => (
-                                <li key={country}>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            onSelectSuggestion(country)
-                                        }
-                                    >
-                                        {country}
-                                    </button>
+                        <span className="clue-navigation-count">
+                            {clue.index + 1} / {revealedClueCount}
+                        </span>
+
+                        <button
+                            className="game-secondary-button"
+                            onClick={onNextClue}
+                            disabled={clue.index >= revealedClueCount - 1}
+                        >
+                            Next →
+                        </button>
+                    </div>
+                </section>
+
+                <section className="game-guess">
+                    <div className="guess-heading">
+                        <h2>Your guess</h2>
+                        <span className="guess-counter">
+                            {guesses.length} / {maxGuesses} incorrect
+                        </span>
+                    </div>
+
+                    <form className="guess-form" onSubmit={onSubmitGuess}>
+                        <div className="guess-input-wrapper">
+                            <input
+                                type="text"
+                                value={currentGuess}
+                                onChange={(event) =>
+                                    onGuessChange(event.target.value)
+                                }
+                                placeholder="Start typing a country..."
+                                aria-label="Your country guess"
+                                aria-autocomplete="list"
+                                autoComplete="off"
+                            />
+
+                            {countrySuggestions.length > 0 && (
+                                <ul className="country-suggestions">
+                                    {countrySuggestions.map((country) => (
+                                        <li key={country}>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    onSelectSuggestion(country)
+                                                }
+                                            >
+                                                {country}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <button
+                            className="game-primary-button"
+                            type="submit"
+                            disabled={!currentGuess.trim()}
+                        >
+                            Submit guess
+                        </button>
+                    </form>
+
+                    {guessError && (
+                        <p className="guess-error" role="alert">
+                            {guessError}
+                        </p>
+                    )}
+                </section>
+
+                <section className="game-previous-guesses">
+                    <h2>Previous guesses</h2>
+
+                    {guesses.length === 0 ? (
+                        <p className="no-guesses">
+                            Your incorrect guesses will appear here.
+                        </p>
+                    ) : (
+                        <ul className="guess-list">
+                            {guesses.map((guess, index) => (
+                                <li key={`${guess}-${index}`}>
+                                    <span>{guess}</span>
+                                    <span className="incorrect-label">
+                                        Incorrect
+                                    </span>
                                 </li>
                             ))}
                         </ul>
                     )}
-
-                    <button
-                        type="submit"
-                        disabled={!currentGuess.trim()}
-                    >
-                        Submit guess
-                    </button>
-                </form>
-
-                {guessError && (
-                    <p role="alert">{guessError}</p>
-                )}
-
-                {guesses.length > 0 && (
-                    <div>
-                        <h3>Previous guesses</h3>
-                        <ul>
-                            {guesses.map((guess, index) => (
-                                <li key={`${guess}-${index}`}>
-                                    {guess}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-            </section>
+                </section>
+            </div>
         </main>
     );
 }
