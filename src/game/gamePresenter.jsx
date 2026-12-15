@@ -14,7 +14,9 @@ import {
     selectGuesses,
     selectGameStatus,
     selectScore,
-    selectGame
+    selectGame,
+    revealNeighbourOutlines,
+    revealNeighbourNames
 } from "./gameModel.js";
 
 import {
@@ -71,7 +73,6 @@ export default function GamePresenter() {
         dispatch
     ]);
 
-    // Update the visible timer while a game is running.
     useEffect(() => {
         if (game.status !== "playing" || !game.startedAt) {
             return;
@@ -129,6 +130,14 @@ export default function GamePresenter() {
 
     function selectSuggestion(countryName) {
         setCurrentGuess(countryName);
+    }
+
+    function handleRevealNeighbourOutlines() {
+        dispatch(revealNeighbourOutlines());
+    }
+
+    function handleRevealNeighbourNames() {
+        dispatch(revealNeighbourNames());
     }
 
     const normalizedInput = normalizeText(currentGuess);
@@ -200,7 +209,6 @@ export default function GamePresenter() {
         }
         : null;
 
-
     return (
         <GameView
             status={status}
@@ -219,6 +227,9 @@ export default function GamePresenter() {
             onPreviousClue={previousClue}
             onNextClue={nextClue}
             onPlayAgain={startNewGame}
+            onRevealNeighbourOutlines={handleRevealNeighbourOutlines}
+            onRevealNeighbourNames={handleRevealNeighbourNames}
+            neighbourHintLevel={game.neighbourHintLevel}
             score={score}
             mysteryCountryName={game.mysteryCountry?.name}
             mysteryCountryFlagImage={game.mysteryCountry?.flagImage}

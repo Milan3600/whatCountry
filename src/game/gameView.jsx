@@ -26,6 +26,9 @@ export default function GameView({
     onPreviousClue,
     onNextClue,
     onPlayAgain,
+    onRevealNeighbourOutlines,
+    onRevealNeighbourNames,
+    neighbourHintLevel,
     score,
     mysteryCountryName,
     mysteryCountryFlagImage,
@@ -120,6 +123,8 @@ export default function GameView({
         );
     }
 
+    const neighbouringCountries = clue.neighbouringCountries ?? [];
+
     return (
         <main className="game-page">
             <div className="game-container">
@@ -168,6 +173,64 @@ export default function GameView({
                             />
                         </div>
                     )}
+
+                    {clue.type === "neighbours" &&
+                        neighbouringCountries.length > 0 && (
+                            <div className="neighbour-hint">
+                                {neighbourHintLevel === 0 && (
+                                    <button
+                                        className="game-secondary-button neighbour-hint-button"
+                                        onClick={onRevealNeighbourOutlines}
+                                    >
+                                        Reveal neighbouring outlines (−100 points)
+                                    </button>
+                                )}
+
+                                {neighbourHintLevel >= 1 && (
+                                    <>
+                                        <div className="neighbour-silhouettes">
+                                            {neighbouringCountries.map((country) => (
+                                                <div
+                                                    className="neighbour-silhouette-card"
+                                                    key={country.code}
+                                                >
+                                                    <img
+                                                        className="neighbour-silhouette-image"
+                                                        src={getCountrySilhouette(country.code)}
+                                                        alt={
+                                                            neighbourHintLevel >= 2
+                                                                ? `Outline of ${country.name}`
+                                                                : "Outline of a neighbouring country"
+                                                        }
+                                                    />
+
+                                                    {neighbourHintLevel >= 2 && (
+                                                        <span className="neighbour-name">
+                                                            {country.name}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {neighbourHintLevel === 1 && (
+                                            <button
+                                                className="game-secondary-button neighbour-hint-button"
+                                                onClick={onRevealNeighbourNames}
+                                            >
+                                                Reveal neighbouring names (−100 points)
+                                            </button>
+                                        )}
+
+                                        {neighbourHintLevel >= 2 && (
+                                            <p className="neighbour-hints-complete">
+                                                All neighbouring countries revealed.
+                                            </p>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
 
                     <div className="clue-navigation">
                         <button
