@@ -130,6 +130,18 @@ export function generateClues(country, countries) {
     const medium = [];
     const easy = [];
 
+    // Find neighbouring countries using their alpha-3 border codes.
+    // Keep their alpha-2 codes for loading their silhouettes.
+    const neighbouringCountries = (country.borders ?? [])
+        .map((borderCode) =>
+            countries.find((item) => item.code3 === borderCode)
+        )
+        .filter((item) => item?.code && item?.name)
+        .map((item) => ({
+            name: item.name,
+            code: item.code
+        }));
+
     // DIFFICULT CLUES
 
     if (Number.isFinite(country.area)) {
@@ -218,7 +230,8 @@ export function generateClues(country, countries) {
                 "borderCount",
                 "medium",
                 borderText,
-                "borderCount"
+                "borderCount",
+                { neighbouringCountries }
             )
         );
     }
@@ -236,18 +249,14 @@ export function generateClues(country, countries) {
         );
     }
 
-    const neighbouringCountries = (country.borders ?? [])
-        .map((code) =>
-            countries.find((item) => item.code3 === code)?.name
-        )
-        .filter(Boolean);
-
     if (neighbouringCountries.length > 0) {
         easy.push(
             createClue(
                 "neighbours",
                 "easy",
-                `It shares land borders with ${neighbouringCountries.join(", ")}.`,
+                `It shares land borders with ${neighbouringCountries
+                    .map((item) => item.name)
+                    .join(", ")}.`,
                 "neighbours"
             )
         );
@@ -263,12 +272,14 @@ export function generateClues(country, countries) {
 
     // FLAG CLUE: 25% CHANCE OF REPLACING ONE ORDINARY CLUE
 
-    if (country.flagImage && ordinaryClues.length > 0 && Math.random() < 0.25) {
+    if (
+        country.flagImage &&
+        ordinaryClues.length > 0 &&
+        Math.random() < 0.25
+    ) {
         const replacementIndex = Math.floor(
             Math.random() * ordinaryClues.length
         );
-
-        const replacedClue = ordinaryClues[replacementIndex];
 
         ordinaryClues[replacementIndex] = createClue(
             "flag",
