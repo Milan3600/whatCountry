@@ -223,7 +223,7 @@ export function generateClues(country, countries) {
     if (Array.isArray(country.borders)) {
         const borderText = country.borders.length === 0
             ? "It has no land borders with other countries."
-            : `It has ${country.borders.length} neighbouring countries.`;
+            : `It has ${neighbouringCountries.length} neighbouring countries.`;
 
         medium.push(
             createClue(
@@ -249,25 +249,33 @@ export function generateClues(country, countries) {
         );
     }
 
-    if (neighbouringCountries.length > 0) {
-        easy.push(
-            createClue(
-                "neighbours",
-                "easy",
-                `It has ${neighbouringCountries.length} neighbouring countries.`,
-                "neighbours",
-                { neighbouringCountries }
-            )
-        );
-    }
-
     // SELECT THE FIRST FOUR CLUES
 
-    const ordinaryClues = [
-        ...shuffle(difficult).slice(0, 2),
-        ...shuffle(medium).slice(0, 1),
-        ...shuffle(easy).slice(0, 1)
+    const selectedDifficult = shuffle(difficult).slice(0, 2);
+    const selectedMedium = shuffle(medium).slice(0, 1);
+    const selectedEasy = shuffle(easy).slice(0, 1);
+
+    const selected = [
+        ...selectedDifficult,
+        ...selectedMedium,
+        ...selectedEasy
     ];
+
+    const remaining = shuffle([
+        ...difficult.filter((clue) => !selected.includes(clue)),
+        ...medium.filter((clue) => !selected.includes(clue)),
+        ...easy.filter((clue) => !selected.includes(clue))
+    ]);
+
+    for (const candidate of remaining) {
+        if (selected.length >= 4) {
+            break;
+        }
+
+        selected.push(candidate);
+    }
+
+    const ordinaryClues = shuffle(selected);
 
     // FLAG CLUE: 25% CHANCE OF REPLACING ONE ORDINARY CLUE
 
