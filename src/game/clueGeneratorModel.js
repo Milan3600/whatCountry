@@ -253,7 +253,33 @@ export function generateClues(country, countries) {
         );
     }
 
-    // SILHOUETTE CLUE
+    // SELECT THE FIRST FOUR CLUES
+
+    const ordinaryClues = [
+        ...shuffle(difficult).slice(0, 2),
+        ...shuffle(medium).slice(0, 1),
+        ...shuffle(easy).slice(0, 1)
+    ];
+
+    // FLAG CLUE: 25% CHANCE OF REPLACING ONE ORDINARY CLUE
+
+    if (country.flagImage && ordinaryClues.length > 0 && Math.random() < 0.25) {
+        const replacementIndex = Math.floor(
+            Math.random() * ordinaryClues.length
+        );
+
+        const replacedClue = ordinaryClues[replacementIndex];
+
+        ordinaryClues[replacementIndex] = createClue(
+            "flag",
+            replacedClue.difficulty,
+            "Identify the country from its flag.",
+            "flag",
+            { flagImage: country.flagImage }
+        );
+    }
+
+    // SILHOUETTE IS ALWAYS THE FIFTH AND FINAL CLUE
 
     const silhouetteClue = createClue(
         "silhouette",
@@ -263,10 +289,5 @@ export function generateClues(country, countries) {
         { countryCode: country.code }
     );
 
-    return [
-        ...shuffle(difficult).slice(0, 2),
-        ...shuffle(medium).slice(0, 1),
-        ...shuffle(easy).slice(0, 1),
-        silhouetteClue
-    ];
+    return [...ordinaryClues, silhouetteClue];
 }
