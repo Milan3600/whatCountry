@@ -2,12 +2,15 @@
 export default function GameView({
     status,
     error,
+    guessError,
     clue,
     revealedClueCount,
     maxGuesses,
     guesses,
     currentGuess,
+    countrySuggestions,
     onGuessChange,
+    onSelectSuggestion,
     onSubmitGuess,
     onPreviousClue,
     onNextClue,
@@ -29,9 +32,7 @@ export default function GameView({
             <main className="game-page">
                 <h1>Something went wrong</h1>
                 <p>{error}</p>
-                <button onClick={onPlayAgain}>
-                    Try again
-                </button>
+                <button onClick={onPlayAgain}>Try again</button>
             </main>
         );
     }
@@ -40,7 +41,6 @@ export default function GameView({
         return (
             <main className="game-page">
                 <h1>{status === "won" ? "You got it!" : "Game over!"}</h1>
-
                 <h2>{mysteryCountryName}</h2>
 
                 {status === "won" ? (
@@ -49,10 +49,7 @@ export default function GameView({
                     <p>You used all your guesses.</p>
                 )}
 
-                <button onClick={onPlayAgain}>
-                    Play again
-                </button>
-
+                <button onClick={onPlayAgain}>Play again</button>
                 <a href="/">Back to Home</a>
             </main>
         );
@@ -76,12 +73,8 @@ export default function GameView({
             </header>
 
             <section className="game-clue">
-                <p>
-                    Clue {revealedClueCount} of 5
-                </p>
-
+                <p>Clue {revealedClueCount} of 5</p>
                 <h2>{clue.difficulty}</h2>
-
                 <p>{clue.text}</p>
 
                 <div className="clue-navigation">
@@ -115,7 +108,25 @@ export default function GameView({
                         }
                         placeholder="Enter a country..."
                         aria-label="Your country guess"
+                        autoComplete="off"
                     />
+
+                    {countrySuggestions.length > 0 && (
+                        <ul className="country-suggestions">
+                            {countrySuggestions.map((country) => (
+                                <li key={country}>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            onSelectSuggestion(country)
+                                        }
+                                    >
+                                        {country}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
                     <button
                         type="submit"
@@ -124,6 +135,10 @@ export default function GameView({
                         Submit guess
                     </button>
                 </form>
+
+                {guessError && (
+                    <p role="alert">{guessError}</p>
+                )}
 
                 {guesses.length > 0 && (
                     <div>

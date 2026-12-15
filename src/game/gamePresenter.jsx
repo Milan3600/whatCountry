@@ -19,15 +19,24 @@ import {
 
 import {
     selectCountries,
+    selectUNMemberCountries,
     selectCountriesStatus
 } from "../country/countryModel.js";
+
+function normalizeText(value) {
+    return String(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
 
 export default function GamePresenter() {
     const { mode } = useParams();
     const dispatch = useDispatch();
 
-    // Get application state from Redux.
     const countries = useSelector(selectCountries);
+    const eligibleCountries = useSelector(selectUNMemberCountries);
     const countriesStatus = useSelector(selectCountriesStatus);
 
     const game = useSelector(selectGame);
@@ -37,27 +46,30 @@ export default function GamePresenter() {
     const guesses = useSelector(selectGuesses);
     const score = useSelector(selectScore);
 
-    // Local state for the input field.
     const [currentGuess, setCurrentGuess] = useState("");
 
-    // Start a game when the country data has loaded.
     useEffect(() => {
         if (
             mode === "unlimited" &&
             countriesStatus === "succeeded" &&
             game.status === "idle"
         ) {
-            dispatch(startUnlimitedGame(countries));
+            dispatch(
+                startUnlimitedGame({
+                    countries: eligibleCountries,
+                    allCountries: countries
+                })
+            );
         }
     }, [
         mode,
         countriesStatus,
         game.status,
+        eligibleCountries,
         countries,
         dispatch
     ]);
 
-    // Start another game.
     function startNewGame() {
         setCurrentGuess("");
 
@@ -65,11 +77,15 @@ export default function GamePresenter() {
             mode === "unlimited" &&
             countriesStatus === "succeeded"
         ) {
-            dispatch(startUnlimitedGame(countries));
+            dispatch(
+                startUnlimitedGame({
+                    countries: eligibleCountries,
+                    allCountries: countries
+                })
+            );
         }
     }
 
-    // Submit the user's guess.
     function handleSubmitGuess(event) {
         event.preventDefault();
 
@@ -87,7 +103,6 @@ export default function GamePresenter() {
         setCurrentGuess("");
     }
 
-    // Navigate between revealed clues.
     function previousClue() {
         dispatch(setActiveClue(game.activeClueIndex - 1));
     }
@@ -96,7 +111,21 @@ export default function GamePresenter() {
         dispatch(setActiveClue(game.activeClueIndex + 1));
     }
 
-    // Loading country data.
+    function selectSuggestion(countryName) {
+        setCurrentGuess(countryName);
+    }
+
+    const normalizedInput = normalizeText(currentGuess);
+
+    const countrySuggestions = normalizedInput
+        ? eligibleCountries
+            .filter((country) =>
+                normalizeText(country.name).startsWith(normalizedInput)
+            )
+            .slice(0, 8)
+            .map((country) => country.name)
+        : [];
+
     if (
         countriesStatus === "loading" ||
         countriesStatus === "idle"
@@ -109,7 +138,6 @@ export default function GamePresenter() {
         );
     }
 
-    // Country API error.
     if (countriesStatus === "failed") {
         return (
             <main>
@@ -119,7 +147,6 @@ export default function GamePresenter() {
         );
     }
 
-    // Daily mode is not implemented yet.
     if (mode !== "unlimited") {
         return (
             <main>
@@ -129,7 +156,6 @@ export default function GamePresenter() {
         );
     }
 
-    // Game is starting.
     if (
         game.status === "idle" ||
         game.status === "loading"
@@ -142,7 +168,6 @@ export default function GamePresenter() {
         );
     }
 
-    // Add the active clue index for the View.
     const displayedClue = clue
         ? {
             ...clue,
@@ -154,12 +179,15 @@ export default function GamePresenter() {
         <GameView
             status={status}
             error={game.error}
+            guessError={game.guessError}
             clue={displayedClue}
             revealedClueCount={revealedClueCount}
             maxGuesses={game.maxGuesses}
             guesses={guesses}
             currentGuess={currentGuess}
+            countrySuggestions={countrySuggestions}
             onGuessChange={setCurrentGuess}
+            onSelectSuggestion={selectSuggestion}
             onSubmitGuess={handleSubmitGuess}
             onPreviousClue={previousClue}
             onNextClue={nextClue}
