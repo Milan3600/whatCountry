@@ -6,13 +6,15 @@ import countryReducer, {
 
 import gameReducer from "../game/gameModel.js";
 import authReducer from "../auth/authModel.js";
+import userProfileReducer from "./userProfileModel.js";
 
 // The shared application state.
 export const store = configureStore({
     reducer: {
         countries: countryReducer,
         game: gameReducer,
-        auth: authReducer
+        auth: authReducer,
+        userProfile: userProfileReducer
     }
 });
 
