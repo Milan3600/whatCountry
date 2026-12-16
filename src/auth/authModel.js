@@ -1,3 +1,4 @@
+
 import {
     createAsyncThunk,
     createSlice
@@ -11,6 +12,33 @@ import {
 } from "firebase/auth";
 
 import { auth } from "../app/firebaseConfig.js";
+
+function getAuthErrorMessage(error) {
+    switch (error.code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+            return "Invalid email or password. Please check your credentials and try again.";
+
+        case "auth/email-already-in-use":
+            return "An account with this email address already exists.";
+
+        case "auth/invalid-email":
+            return "Please enter a valid email address.";
+
+        case "auth/weak-password":
+            return "Your password is too weak. Please choose a stronger password.";
+
+        case "auth/too-many-requests":
+            return "Too many attempts. Please wait a while and try again.";
+
+        case "auth/network-request-failed":
+            return "A network error occurred. Please check your internet connection.";
+
+        default:
+            return "Something went wrong. Please try again.";
+    }
+}
 
 export const registerUser = createAsyncThunk(
     "auth/registerUser",
@@ -27,7 +55,7 @@ export const registerUser = createAsyncThunk(
                 email: result.user.email
             };
         } catch (error) {
-            return rejectWithValue(error.message);
+            return rejectWithValue(getAuthErrorMessage(error));
         }
     }
 );
@@ -47,7 +75,7 @@ export const loginUser = createAsyncThunk(
                 email: result.user.email
             };
         } catch (error) {
-            return rejectWithValue(error.message);
+            return rejectWithValue(getAuthErrorMessage(error));
         }
     }
 );
@@ -58,7 +86,7 @@ export const logoutUser = createAsyncThunk(
         try {
             await signOut(auth);
         } catch (error) {
-            return rejectWithValue(error.message);
+            return rejectWithValue(getAuthErrorMessage(error));
         }
     }
 );
