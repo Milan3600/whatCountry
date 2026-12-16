@@ -754,3 +754,10 @@ button.game-home-link {
 button.game-home-link:hover {
     text-decoration: underline;
 }
+
+.game-result-card .game-home-link {
+    display: block;
+    width: fit-content;
+    margin: 22px auto 0;
+    text-align: center;
+}
