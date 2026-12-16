@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 
@@ -25,6 +25,9 @@ import {
     selectCountriesStatus
 } from "../country/countryModel.js";
 
+import { selectAuthUser } from "../auth/authModel.js";
+import { saveUnlimitedGameResult } from "../app/userProfilePersistence.js";
+
 function normalizeText(value) {
     return String(value)
         .normalize("NFD")
@@ -47,10 +50,13 @@ export default function GamePresenter() {
     const revealedClueCount = useSelector(selectRevealedClueCount);
     const guesses = useSelector(selectGuesses);
     const score = useSelector(selectScore);
+    const user = useSelector(selectAuthUser);
 
     const [currentGuess, setCurrentGuess] = useState("");
     const [showSuggestions, setShowSuggestions] = useState(true);
     const [now, setNow] = useState(Date.now());
+
+    const savedGameRef = useRef(null);
 
     useEffect(() => {
         if (
@@ -87,6 +93,29 @@ export default function GamePresenter() {
 
         return () => clearInterval(intervalId);
     }, [game.status, game.startedAt]);
+
+    // Save each completed game only once.
+    useEffect(() => {
+        if (
+            mode !== "unlimited" ||
+            !user?.uid ||
+            !["won", "lost"].includes(game.status) ||
+            !game.startedAt ||
+            savedGameRef.current === game.startedAt
+        ) {
+            return;
+        }
+
+        savedGameRef.current = game.startedAt;
+
+        saveUnlimitedGameResult(user, {
+            status: game.status,
+            score: game.score
+        }).catch((error) => {
+            console.error("Could not save game result:", error);
+            savedGameRef.current = null;
+        });
+    }, [mode, user, game.status, game.startedAt, game.score]);
 
     function startNewGame() {
         setCurrentGuess("");
