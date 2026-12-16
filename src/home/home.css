@@ -1,32 +1,114 @@
 
+/* Remove the browser's default white margins and page border. */
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #17271f;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* MAIN PAGE */
+
 .home-page {
+    width: 100%;
     min-height: 100vh;
-    padding: 24px;
     display: flex;
     flex-direction: column;
     font-family: Arial, sans-serif;
+    color: #f1eee3;
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            #344b3b 0%,
+            #24382e 45%,
+            #17271f 100%
+        );
 }
+
+/* TOP NAVIGATION BAR */
 
 .home-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    width: 100%;
+    flex-shrink: 0;
 }
 
-.logo {
-    font-size: 28px;
-    text-align: center;
+.home-nav {
+    width: 100%;
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 12px 36px;
+    background: rgba(12, 25, 19, 0.75);
+    border-bottom: 1px solid rgba(220, 210, 175, 0.16);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+/* LEFT SIDE: LEADERBOARD */
+
+.home-nav-left {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+}
+
+/* RIGHT SIDE: ACCOUNT BUTTONS */
+
+.home-nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
 }
 
 .nav-button {
-    padding: 10px 16px;
-    border: 1px solid #cccccc;
+    flex-shrink: 0;
+    padding: 10px 17px;
+    border: 1px solid rgba(220, 210, 175, 0.28);
     border-radius: 8px;
-    background: white;
+    background: rgba(220, 210, 175, 0.08);
+    color: #f1eee3;
     cursor: pointer;
     font-size: 14px;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
 }
+
+.nav-button:hover {
+    background: rgba(220, 210, 175, 0.18);
+    border-color: rgba(220, 210, 175, 0.55);
+    transform: translateY(-1px);
+}
+
+.home-user-email {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c6c5b5;
+    font-size: 12px;
+}
+
+.logout-button {
+    color: #e3c2a9;
+}
+
+/* MAIN CONTENT */
 
 .home-content {
     flex: 1;
@@ -35,114 +117,163 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 40px 16px;
+    padding: 55px 20px 80px;
 }
 
+/* GAME LOGO */
+
+.home-logo {
+    display: block;
+    width: min(420px, 80vw);
+    height: auto;
+    object-fit: contain;
+    margin-bottom: 28px;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.25));
+}
+
+/* INTRODUCTION */
+
 .home-content h2 {
+    margin: 0 0 12px;
+    color: #f1eee3;
     font-size: 30px;
-    margin-bottom: 8px;
+    font-weight: 600;
 }
 
 .home-content p {
-    color: #666666;
-    margin-bottom: 32px;
+    margin: 0 0 36px;
+    color: #c2c8bb;
+    font-size: 16px;
+    line-height: 1.6;
 }
+
+/* GAME MODE BUTTONS */
 
 .game-buttons {
     display: flex;
     flex-direction: column;
     gap: 18px;
     width: 100%;
-    max-width: 360px;
+    max-width: 650px;
 }
 
 .game-button {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 145px;
     padding: 24px;
-    border: none;
-    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
     cursor: pointer;
-    font-size: 20px;
+    font-size: 21px;
     font-weight: bold;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.game-button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
 .game-button small {
     font-size: 13px;
     font-weight: normal;
+    line-height: 1.5;
 }
+
+/* DAILY MODE */
 
 .daily-button {
-    background: #dcecff;
-    color: #173c68;
+    background: #d7cba8;
+    color: #28372a;
 }
+
+.daily-button:hover {
+    background: #e5d9b8;
+}
+
+/* UNLIMITED MODE */
 
 .unlimited-button {
-    background: #e4f2e5;
-    color: #24552c;
+    background: #58765b;
+    color: #f5f0df;
 }
 
-.game-button:hover,
-.nav-button:hover {
-    opacity: 0.8;
+.unlimited-button:hover {
+    background: #668769;
 }
+
+/* TABLET AND MOBILE */
 
 @media (min-width: 700px) {
     .game-buttons {
         flex-direction: row;
-        max-width: 650px;
     }
 
     .game-button {
         flex: 1;
-        min-height: 150px;
-        justify-content: center;
     }
-}
-
-@media (max-width: 480px) {
-    .home-page {
-        padding: 14px;
-    }
-
-    .logo {
-        font-size: 19px;
-    }
-
-    .nav-button {
-        padding: 8px;
-        font-size: 12px;
-    }
-
-    .home-content h2 {
-        font-size: 23px;
-    }
-}
-
-.home-user {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-.home-user-email {
-    color: #666;
-    font-size: 12px;
-    overflow-wrap: anywhere;
 }
 
 @media (max-width: 700px) {
-    .home-header {
-        flex-wrap: wrap;
+    .home-nav {
+        padding: 12px 16px;
     }
 
-    .home-user {
-        flex-wrap: wrap;
+    .home-nav-actions {
+        gap: 8px;
     }
 
     .home-user-email {
         display: none;
+    }
+
+    .nav-button {
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+
+    .home-content {
+        padding-top: 40px;
+    }
+
+    .home-logo {
+        width: min(340px, 85vw);
+    }
+
+    .home-content h2 {
+        font-size: 24px;
+    }
+
+    .home-content p {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 380px) {
+    .home-nav {
+        padding: 10px;
+    }
+
+    .home-nav-actions {
+        gap: 6px;
+    }
+
+    .nav-button {
+        padding: 8px;
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-button,
+    .game-button {
+        transition: none;
     }
 }

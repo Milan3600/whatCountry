@@ -1,4 +1,6 @@
+
 import "./home.css";
+import gameLogo from "../assets/whatCountryLogo.png";
 
 export default function HomeView({
     user,
@@ -12,55 +14,65 @@ export default function HomeView({
     return (
         <main className="home-page">
             <header className="home-header">
-                <button
-                    className="nav-button"
-                    onClick={onLeaderboard}
-                >
-                    Leaderboard
-                </button>
-
-                <h1 className="logo">What Country?</h1>
-
-                {user ? (
-                    <div className="home-user">
-                        <span className="home-user-email">
-                            {user.email}
-                        </span>
-
+                <nav className="home-nav">
+                    <div className="home-nav-left">
                         <button
                             className="nav-button"
-                            onClick={onLogout}
+                            onClick={onLeaderboard}
                         >
-                            Log out
-                        </button>
-
-                        <button
-                            className="nav-button"
-                            onClick={onProfile}
-                        >
-                            Profile
+                            Leaderboard
                         </button>
                     </div>
-                ) : (
-                    <div className="home-user">
-                        <button
-                            className="nav-button"
-                            onClick={onLogin}
-                        >
-                            Log in
-                        </button>
 
-                        <button
-                            className="nav-button"
-                            onClick={onProfile}
-                        >
-                            Profile
-                        </button>
+                    <div className="home-nav-actions">
+                        {user ? (
+                            <>
+                                <span className="home-user-email">
+                                    {user.email}
+                                </span>
+
+                                <button
+                                    className="nav-button"
+                                    onClick={onProfile}
+                                >
+                                    Profile
+                                </button>
+
+                                <button
+                                    className="nav-button logout-button"
+                                    onClick={onLogout}
+                                >
+                                    Log out
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button
+                                    className="nav-button"
+                                    onClick={onLogin}
+                                >
+                                    Log in
+                                </button>
+
+                                <button
+                                    className="nav-button"
+                                    onClick={onProfile}
+                                >
+                                    Profile
+                                </button>
+                            </>
+                        )}
                     </div>
-                )}
+                </nav>
             </header>
 
             <section className="home-content">
+                <img
+                    src={gameLogo}
+                    alt="What Country?"
+                    className="home-logo"
+                />
+
                 <h2>How well do you know the world?</h2>
 
                 <p>
