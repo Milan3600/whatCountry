@@ -10,12 +10,10 @@ import AuthPresenter from "../auth/authPresenter.jsx";
 import ProfilePresenter from "../profile/profilePresenter.jsx";
 
 import NavigationView from "./navigationView.jsx";
-import UserProfilePresenter from "./userProfilePresenter.jsx";
 
 export default function AppPresenter() {
     return (
         <BrowserRouter>
-            <UserProfilePresenter />
 
             <Routes>
                 <Route path="/" element={<HomePresenter />} />
