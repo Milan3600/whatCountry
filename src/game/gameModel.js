@@ -90,9 +90,12 @@ function shuffle(items) {
 
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
+
     async ({ countries, allCountries }, { rejectWithValue }) => {
         if (!Array.isArray(countries) || countries.length === 0) {
-            return rejectWithValue("No eligible countries are available.");
+            return rejectWithValue(
+                "No eligible countries are available."
+            );
         }
 
         const candidateCountries = countries.filter(
@@ -100,6 +103,7 @@ export const startUnlimitedGame = createAsyncThunk(
         );
 
         const randomizedCountries = shuffle(candidateCountries);
+
         const clueCountries = Array.isArray(allCountries)
             ? allCountries
             : countries;
@@ -121,11 +125,14 @@ export const startUnlimitedGame = createAsyncThunk(
             "No eligible countries with enough clues are available."
         );
     },
+
     {
         condition: (_, { getState }) => {
             const gameStatus = getState().game.status;
 
-            return gameStatus !== "loading" && gameStatus !== "playing";
+            // Prevent duplicate requests while a game is starting.
+            // A new game is allowed even if the previous one was playing.
+            return gameStatus !== "loading";
         }
     }
 );
@@ -161,14 +168,18 @@ const gameSlice = createSlice({
                 return;
             }
 
-            if (state.guessedCountryCodes.includes(matchedCountry.code)) {
-                state.guessError = "You have already guessed that country.";
+            if (
+                state.guessedCountryCodes.includes(matchedCountry.code)
+            ) {
+                state.guessError =
+                    "You have already guessed that country.";
                 state.guessFeedback = null;
                 return;
             }
 
             state.guessError = null;
             state.guessFeedback = null;
+
             state.guesses.push(cleanedGuess);
             state.guessedCountryCodes.push(matchedCountry.code);
 
@@ -199,6 +210,7 @@ const gameSlice = createSlice({
                 state.endedAt = endTime;
                 state.score = 0;
                 state.scoreBreakdown = null;
+
                 return;
             }
 
@@ -206,7 +218,8 @@ const gameSlice = createSlice({
 
             if (state.revealedClueCount < state.clues.length) {
                 state.revealedClueCount += 1;
-                state.activeClueIndex = state.revealedClueCount - 1;
+                state.activeClueIndex =
+                    state.revealedClueCount - 1;
             }
         },
 
@@ -252,32 +265,41 @@ const gameSlice = createSlice({
     extraReducers: (builder) => {
         builder
             .addCase(startUnlimitedGame.pending, (state) => {
+                // Reset all previous game data.
                 state.mode = null;
                 state.mysteryCountry = null;
                 state.clues = [];
                 state.eligibleCountries = [];
+
                 state.revealedClueCount = 0;
                 state.activeClueIndex = 0;
+
                 state.guesses = [];
                 state.guessedCountryCodes = [];
                 state.guessError = null;
                 state.guessFeedback = null;
+
                 state.neighbourHintLevel = 0;
                 state.hintPenalty = 0;
+
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.scoreBreakdown = null;
+
                 state.startedAt = null;
                 state.endedAt = null;
+
                 state.status = "loading";
                 state.error = null;
             })
 
             .addCase(startUnlimitedGame.fulfilled, (state, action) => {
                 state.mode = "unlimited";
-                state.mysteryCountry = action.payload.mysteryCountry;
+                state.mysteryCountry =
+                    action.payload.mysteryCountry;
                 state.clues = action.payload.clues;
-                state.eligibleCountries = action.payload.eligibleCountries;
+                state.eligibleCountries =
+                    action.payload.eligibleCountries;
 
                 state.revealedClueCount = 1;
                 state.activeClueIndex = 0;
@@ -286,13 +308,17 @@ const gameSlice = createSlice({
                 state.guessedCountryCodes = [];
                 state.guessError = null;
                 state.guessFeedback = null;
+
                 state.neighbourHintLevel = 0;
                 state.hintPenalty = 0;
+
                 state.maxGuesses = 5;
                 state.score = 0;
                 state.scoreBreakdown = null;
+
                 state.startedAt = action.payload.startedAt;
                 state.endedAt = null;
+
                 state.status = "playing";
                 state.error = null;
             })
@@ -314,7 +340,8 @@ export const {
 } = gameSlice.actions;
 
 export const selectGame = (state) => state.game;
-export const selectMysteryCountry = (state) => state.game.mysteryCountry;
+export const selectMysteryCountry = (state) =>
+    state.game.mysteryCountry;
 export const selectClues = (state) => state.game.clues;
 export const selectRevealedClueCount = (state) =>
     state.game.revealedClueCount;
