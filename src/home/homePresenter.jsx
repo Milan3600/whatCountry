@@ -1,5 +1,6 @@
+
 import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import { connect } from "react-redux";
 
 import HomeView from "./homeView.jsx";
 
@@ -8,11 +9,11 @@ import {
     selectAuthUser
 } from "../auth/authModel.js";
 
-export default function HomePresenter() {
+function HomePresenter({
+    user,
+    logout
+}) {
     const navigate = useNavigate();
-    const dispatch = useDispatch();
-
-    const user = useSelector(selectAuthUser);
 
     function playDaily() {
         if (!user) {
@@ -45,7 +46,7 @@ export default function HomePresenter() {
     }
 
     async function handleLogout() {
-        const result = await dispatch(logoutUser());
+        const result = await logout();
 
         if (result.meta.requestStatus === "fulfilled") {
             navigate("/");
@@ -64,3 +65,20 @@ export default function HomePresenter() {
         />
     );
 }
+
+function mapStateToProps(state) {
+    return {
+        user: selectAuthUser(state)
+    };
+}
+
+function mapDispatchToProps(dispatch) {
+    return {
+        logout: () => dispatch(logoutUser())
+    };
+}
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(HomePresenter);

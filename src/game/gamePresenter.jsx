@@ -1,6 +1,6 @@
 
 import { useEffect, useState, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { connect } from "react-redux";
 import { useParams } from "react-router-dom";
 
 import GameView from "./gameView.jsx";
@@ -26,6 +26,7 @@ import {
 } from "../country/countryModel.js";
 
 import { selectAuthUser } from "../auth/authModel.js";
+
 import {
     unlimitedGameResultSaveRequested
 } from "../app/userProfileModel.js";
@@ -38,21 +39,25 @@ function normalizeText(value) {
         .toLowerCase();
 }
 
-export default function GamePresenter() {
+function GamePresenter({
+    countries,
+    eligibleCountries,
+    countriesStatus,
+    game,
+    status,
+    clue,
+    revealedClueCount,
+    guesses,
+    score,
+    user,
+    startGame,
+    submitGuessAction,
+    changeActiveClue,
+    revealOutlines,
+    revealNames,
+    requestGameResultSave
+}) {
     const { mode } = useParams();
-    const dispatch = useDispatch();
-
-    const countries = useSelector(selectCountries);
-    const eligibleCountries = useSelector(selectUNMemberCountries);
-    const countriesStatus = useSelector(selectCountriesStatus);
-
-    const game = useSelector(selectGame);
-    const status = useSelector(selectGameStatus);
-    const clue = useSelector(selectCurrentClue);
-    const revealedClueCount = useSelector(selectRevealedClueCount);
-    const guesses = useSelector(selectGuesses);
-    const score = useSelector(selectScore);
-    const user = useSelector(selectAuthUser);
 
     const [currentGuess, setCurrentGuess] = useState("");
     const [showSuggestions, setShowSuggestions] = useState(true);
@@ -66,12 +71,10 @@ export default function GamePresenter() {
             countriesStatus === "succeeded" &&
             game.status === "idle"
         ) {
-            dispatch(
-                startUnlimitedGame({
-                    countries: eligibleCountries,
-                    allCountries: countries
-                })
-            );
+            startGame({
+                countries: eligibleCountries,
+                allCountries: countries
+            });
         }
     }, [
         mode,
@@ -79,7 +82,7 @@ export default function GamePresenter() {
         game.status,
         eligibleCountries,
         countries,
-        dispatch
+        startGame
     ]);
 
     useEffect(() => {
@@ -96,34 +99,32 @@ export default function GamePresenter() {
         return () => clearInterval(intervalId);
     }, [game.status, game.startedAt]);
 
-// Request saving each completed game only once.
-useEffect(() => {
-    if (
-        mode !== "unlimited" ||
-        !user?.uid ||
-        !["won", "lost"].includes(game.status) ||
-        !game.startedAt ||
-        savedGameRef.current === game.startedAt
-    ) {
-        return;
-    }
+    // Request saving each completed game only once.
+    useEffect(() => {
+        if (
+            mode !== "unlimited" ||
+            !user?.uid ||
+            !["won", "lost"].includes(game.status) ||
+            !game.startedAt ||
+            savedGameRef.current === game.startedAt
+        ) {
+            return;
+        }
 
-    savedGameRef.current = game.startedAt;
+        savedGameRef.current = game.startedAt;
 
-    dispatch(
-        unlimitedGameResultSaveRequested({
+        requestGameResultSave({
             status: game.status,
             score: game.score
-        })
-    );
-}, [
-    mode,
-    user,
-    game.status,
-    game.startedAt,
-    game.score,
-    dispatch
-]);
+        });
+    }, [
+        mode,
+        user,
+        game.status,
+        game.startedAt,
+        game.score,
+        requestGameResultSave
+    ]);
 
     function startNewGame() {
         setCurrentGuess("");
@@ -133,12 +134,10 @@ useEffect(() => {
             mode === "unlimited" &&
             countriesStatus === "succeeded"
         ) {
-            dispatch(
-                startUnlimitedGame({
-                    countries: eligibleCountries,
-                    allCountries: countries
-                })
-            );
+            startGame({
+                countries: eligibleCountries,
+                allCountries: countries
+            });
         }
     }
 
@@ -154,23 +153,21 @@ useEffect(() => {
             return;
         }
 
-        dispatch(
-            submitGuess({
-                guess: currentGuess,
-                submittedAt: Date.now()
-            })
-        );
+        submitGuessAction({
+            guess: currentGuess,
+            submittedAt: Date.now()
+        });
 
         setCurrentGuess("");
         setShowSuggestions(false);
     }
 
     function previousClue() {
-        dispatch(setActiveClue(game.activeClueIndex - 1));
+        changeActiveClue(game.activeClueIndex - 1);
     }
 
     function nextClue() {
-        dispatch(setActiveClue(game.activeClueIndex + 1));
+        changeActiveClue(game.activeClueIndex + 1);
     }
 
     function selectSuggestion(countryName) {
@@ -179,11 +176,11 @@ useEffect(() => {
     }
 
     function handleRevealNeighbourOutlines() {
-        dispatch(revealNeighbourOutlines());
+        revealOutlines();
     }
 
     function handleRevealNeighbourNames() {
-        dispatch(revealNeighbourNames());
+        revealNames();
     }
 
     const normalizedInput = normalizeText(currentGuess);
@@ -285,3 +282,45 @@ useEffect(() => {
         />
     );
 }
+
+function mapStateToProps(state) {
+    return {
+        countries: selectCountries(state),
+        eligibleCountries: selectUNMemberCountries(state),
+        countriesStatus: selectCountriesStatus(state),
+        game: selectGame(state),
+        status: selectGameStatus(state),
+        clue: selectCurrentClue(state),
+        revealedClueCount: selectRevealedClueCount(state),
+        guesses: selectGuesses(state),
+        score: selectScore(state),
+        user: selectAuthUser(state)
+    };
+}
+
+function mapDispatchToProps(dispatch) {
+    return {
+        startGame: (payload) =>
+            dispatch(startUnlimitedGame(payload)),
+
+        submitGuessAction: (payload) =>
+            dispatch(submitGuess(payload)),
+
+        changeActiveClue: (index) =>
+            dispatch(setActiveClue(index)),
+
+        revealOutlines: () =>
+            dispatch(revealNeighbourOutlines()),
+
+        revealNames: () =>
+            dispatch(revealNeighbourNames()),
+
+        requestGameResultSave: (result) =>
+            dispatch(unlimitedGameResultSaveRequested(result))
+    };
+}
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(GamePresenter);
