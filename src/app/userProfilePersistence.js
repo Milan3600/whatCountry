@@ -16,6 +16,27 @@ const INITIAL_STATS = {
     bestScore: 0
 };
 
+function makeSerializable(value) {
+    if (value && typeof value.toDate === "function") {
+        return value.toDate().toISOString();
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(makeSerializable);
+    }
+
+    if (value && typeof value === "object") {
+        return Object.fromEntries(
+            Object.entries(value).map(([key, item]) => [
+                key,
+                makeSerializable(item)
+            ])
+        );
+    }
+
+    return value;
+}
+
 export async function loadOrCreateUserProfile(user) {
     if (!user?.uid) {
         return null;
@@ -25,7 +46,7 @@ export async function loadOrCreateUserProfile(user) {
     const snapshot = await getDoc(userRef);
 
     if (snapshot.exists()) {
-        return snapshot.data();
+        return makeSerializable(snapshot.data());
     }
 
     const profile = {
@@ -37,7 +58,11 @@ export async function loadOrCreateUserProfile(user) {
 
     await setDoc(userRef, profile);
 
-    return profile;
+    // Read the saved document back so server timestamps
+    // are converted into ordinary serializable values.
+    const createdSnapshot = await getDoc(userRef);
+
+    return makeSerializable(createdSnapshot.data());
 }
 
 export function startPersistenceListener(callbacks) {
@@ -65,7 +90,7 @@ export function startPersistenceListener(callbacks) {
 
 export async function saveUnlimitedGameResult(user, gameResult) {
     if (!user?.uid) {
-        return;
+        return null;
     }
 
     const userRef = doc(db, "users", user.uid);
@@ -104,4 +129,6 @@ export async function saveUnlimitedGameResult(user, gameResult) {
         },
         { merge: true }
     );
+
+    return updatedStats;
 }
