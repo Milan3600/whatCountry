@@ -1,7 +1,41 @@
 
 import { useState } from "react";
 import "./game.css";
-import { getCountrySilhouette } from "../country/silhouetteService.js";
+
+// Displays a silhouette with its own loading and error state.
+function SilhouetteImage({ src, alt, imageClassName }) {
+    const [imageStatus, setImageStatus] = useState("loading");
+
+    return (
+        <div className="silhouette-image-wrapper">
+            {imageStatus === "loading" && (
+                <div className="silhouette-loading" role="status">
+                    <span className="silhouette-spinner"></span>
+                    <span>Loading silhouette...</span>
+                </div>
+            )}
+
+            {imageStatus === "error" && (
+                <div className="silhouette-error" role="status">
+                    <span aria-hidden="true">◻</span>
+                    <span>Silhouette unavailable</span>
+                </div>
+            )}
+
+            <img
+                className={`${imageClassName} ${
+                    imageStatus === "loaded"
+                        ? "silhouette-loaded"
+                        : "silhouette-hidden"
+                }`}
+                src={src}
+                alt={alt}
+                onLoad={() => setImageStatus("loaded")}
+                onError={() => setImageStatus("error")}
+            />
+        </div>
+    );
+}
 
 function formatElapsedTime(totalSeconds) {
     const minutes = Math.floor(totalSeconds / 60);
@@ -11,6 +45,7 @@ function formatElapsedTime(totalSeconds) {
 }
 
 export default function GameView({
+    pageStatus,
     status,
     error,
     guessError,
@@ -29,6 +64,7 @@ export default function GameView({
     onPlayAgain,
     onRevealNeighbourOutlines,
     onRevealNeighbourNames,
+    onBackHome,
     neighbourHintLevel,
     score,
     scoreBreakdown,
@@ -41,29 +77,78 @@ export default function GameView({
 
     const formattedTime = formatElapsedTime(elapsedTime);
 
-    function handlePlayAgain() {
-        setShowScoreBreakdown(false);
-        onPlayAgain();
-    }
+    // Country-data and game-loading screens.
+    if (
+        pageStatus === "countries-loading" ||
+        pageStatus === "game-loading"
+    ) {
+        const message = pageStatus === "countries-loading"
+            ? "Loading countries..."
+            : "Starting your game...";
 
-    if (status === "loading") {
         return (
-            <main className="game-page">
+            <main className="game-page game-status-page">
                 <div className="game-message-card">
                     <h1>What Country?</h1>
-                    <p>Loading your game...</p>
+
+                    <div className="game-loading-indicator" role="status">
+                        <span
+                            className="silhouette-spinner"
+                            aria-hidden="true"
+                        />
+                        <p>{message}</p>
+                    </div>
                 </div>
             </main>
         );
     }
 
+    // Country-data loading failure.
+    if (pageStatus === "countries-failed") {
+        return (
+            <main className="game-page game-status-page">
+                <div className="game-message-card">
+                    <h1>What Country?</h1>
+                    <p>Could not load countries.</p>
+                    <p>Please refresh the page and try again.</p>
+                </div>
+            </main>
+        );
+    }
+
+    // Daily mode is not implemented yet.
+    if (pageStatus === "daily-unavailable") {
+        return (
+            <main className="game-page game-status-page">
+                <div className="game-message-card">
+                    <h1>Daily mode</h1>
+                    <p>Daily mode is not implemented yet.</p>
+
+                    <button
+                        type="button"
+                        className="game-primary-button"
+                        onClick={onBackHome}
+                    >
+                        Back to Home
+                    </button>
+                </div>
+            </main>
+        );
+    }
+
+    // Game initialization failure.
     if (status === "failed") {
         return (
-            <main className="game-page">
+            <main className="game-page game-status-page">
                 <div className="game-message-card">
                     <h1>Something went wrong</h1>
                     <p>{error}</p>
-                    <button className="game-primary-button" onClick={handlePlayAgain}>
+
+                    <button
+                        type="button"
+                        className="game-primary-button"
+                        onClick={onPlayAgain}
+                    >
                         Try again
                     </button>
                 </div>
@@ -71,15 +156,22 @@ export default function GameView({
         );
     }
 
+    // Completed game result screen.
     if (status === "won" || status === "lost") {
         return (
             <main className="game-page">
                 <div className="game-result-card">
                     <p className="game-eyebrow">
-                        {status === "won" ? "Congratulations!" : "Better luck next time"}
+                        {status === "won"
+                            ? "Congratulations!"
+                            : "Better luck next time"}
                     </p>
 
-                    <h1>{status === "won" ? "You got it!" : "Game over!"}</h1>
+                    <h1>
+                        {status === "won"
+                            ? "You got it!"
+                            : "Game over!"}
+                    </h1>
 
                     <div className="result-country">
                         {mysteryCountryFlagImage ? (
@@ -89,7 +181,10 @@ export default function GameView({
                                 alt={`${mysteryCountryName} flag`}
                             />
                         ) : (
-                            <span className="result-country-flag-emoji" aria-hidden="true">
+                            <span
+                                className="result-country-flag-emoji"
+                                aria-hidden="true"
+                            >
                                 {mysteryCountryFlag}
                             </span>
                         )}
@@ -109,13 +204,20 @@ export default function GameView({
                                         type="button"
                                         className="score-breakdown-toggle"
                                         onClick={() =>
-                                            setShowScoreBreakdown((visible) => !visible)
+                                            setShowScoreBreakdown(
+                                                (visible) => !visible
+                                            )
                                         }
                                         aria-expanded={showScoreBreakdown}
                                     >
-                                        {showScoreBreakdown ? "Hide" : "How was my score calculated?"}
+                                        {showScoreBreakdown
+                                            ? "Hide"
+                                            : "How was my score calculated?"}
+
                                         <span aria-hidden="true">
-                                            {showScoreBreakdown ? " ▲" : " ▼"}
+                                            {showScoreBreakdown
+                                                ? " ▲"
+                                                : " ▼"}
                                         </span>
                                     </button>
 
@@ -123,12 +225,15 @@ export default function GameView({
                                         <div className="score-breakdown-details">
                                             <div className="score-breakdown-row">
                                                 <span>Starting score</span>
-                                                <span>+{scoreBreakdown.startingScore}</span>
+                                                <span>
+                                                    +{scoreBreakdown.startingScore}
+                                                </span>
                                             </div>
 
                                             <div className="score-breakdown-row">
                                                 <span>
-                                                    Wrong guesses ({scoreBreakdown.wrongGuessCount})
+                                                    Wrong guesses (
+                                                    {scoreBreakdown.wrongGuessCount})
                                                 </span>
                                                 <span>
                                                     −{scoreBreakdown.wrongGuessPenalty}
@@ -137,7 +242,9 @@ export default function GameView({
 
                                             <div className="score-breakdown-row">
                                                 <span>
-                                                    Time ({scoreBreakdown.elapsedIntervals} × 10 seconds)
+                                                    Time (
+                                                    {scoreBreakdown.elapsedIntervals}
+                                                    {" "}× 10 seconds)
                                                 </span>
                                                 <span>
                                                     −{scoreBreakdown.timePenalty}
@@ -146,7 +253,8 @@ export default function GameView({
 
                                             <div className="score-breakdown-row">
                                                 <span>
-                                                    Neighbour hints ({scoreBreakdown.hintCount})
+                                                    Neighbour hints (
+                                                    {scoreBreakdown.hintCount})
                                                 </span>
                                                 <span>
                                                     −{scoreBreakdown.hintPenalty}
@@ -155,7 +263,9 @@ export default function GameView({
 
                                             <div className="score-breakdown-row score-breakdown-total">
                                                 <strong>Final score</strong>
-                                                <strong>{scoreBreakdown.finalScore}</strong>
+                                                <strong>
+                                                    {scoreBreakdown.finalScore}
+                                                </strong>
                                             </div>
                                         </div>
                                     )}
@@ -170,24 +280,40 @@ export default function GameView({
                         Time played: <strong>{formattedTime}</strong>
                     </p>
 
-                    <button className="game-primary-button" onClick={handlePlayAgain}>
+                    <button
+                        type="button"
+                        className="game-primary-button"
+                        onClick={onPlayAgain}
+                    >
                         Play again
                     </button>
 
-                    <a className="game-home-link" href="/">
+                    <button
+                        type="button"
+                        className="game-home-link"
+                        onClick={onBackHome}
+                    >
                         Back to Home
-                    </a>
+                    </button>
                 </div>
             </main>
         );
     }
 
+    // The game is ready, but its clue data is not available yet.
     if (!clue) {
         return (
-            <main className="game-page">
+            <main className="game-page game-status-page">
                 <div className="game-message-card">
                     <h1>What Country?</h1>
-                    <p>Preparing your clues...</p>
+
+                    <div className="game-loading-indicator" role="status">
+                        <span
+                            className="silhouette-spinner"
+                            aria-hidden="true"
+                        />
+                        <p>Preparing your clues...</p>
+                    </div>
                 </div>
             </main>
         );
@@ -199,9 +325,13 @@ export default function GameView({
         <main className="game-page">
             <div className="game-container">
                 <header className="game-header">
-                    <a className="game-home-link" href="/">
+                    <button
+                        type="button"
+                        className="game-home-link"
+                        onClick={onBackHome}
+                    >
                         ← Back to Home
-                    </a>
+                    </button>
 
                     <p className="game-eyebrow">
                         UNLIMITED MODE · TIME {formattedTime}
@@ -226,10 +356,10 @@ export default function GameView({
 
                     {clue.type === "silhouette" && (
                         <div className="silhouette-container">
-                            <img
-                                className="country-silhouette"
-                                src={getCountrySilhouette(clue.countryCode)}
+                            <SilhouetteImage
+                                src={clue.silhouetteUrl}
                                 alt="Outline of the mystery country"
+                                imageClassName="country-silhouette"
                             />
                         </div>
                     )}
@@ -249,6 +379,7 @@ export default function GameView({
                             <div className="neighbour-hint">
                                 {neighbourHintLevel === 0 && (
                                     <button
+                                        type="button"
                                         className="game-secondary-button neighbour-hint-button"
                                         onClick={onRevealNeighbourOutlines}
                                     >
@@ -264,14 +395,14 @@ export default function GameView({
                                                     className="neighbour-silhouette-card"
                                                     key={country.code}
                                                 >
-                                                    <img
-                                                        className="neighbour-silhouette-image"
-                                                        src={getCountrySilhouette(country.code)}
+                                                    <SilhouetteImage
+                                                        src={country.silhouetteUrl}
                                                         alt={
                                                             neighbourHintLevel >= 2
                                                                 ? `Outline of ${country.name}`
                                                                 : "Outline of a neighbouring country"
                                                         }
+                                                        imageClassName="neighbour-silhouette-image"
                                                     />
 
                                                     {neighbourHintLevel >= 2 && (
@@ -285,6 +416,7 @@ export default function GameView({
 
                                         {neighbourHintLevel === 1 && (
                                             <button
+                                                type="button"
                                                 className="game-secondary-button neighbour-hint-button"
                                                 onClick={onRevealNeighbourNames}
                                             >
@@ -304,6 +436,7 @@ export default function GameView({
 
                     <div className="clue-navigation">
                         <button
+                            type="button"
                             className="game-secondary-button"
                             onClick={onPreviousClue}
                             disabled={clue.index === 0}
@@ -316,6 +449,7 @@ export default function GameView({
                         </span>
 
                         <button
+                            type="button"
                             className="game-secondary-button"
                             onClick={onNextClue}
                             disabled={clue.index >= revealedClueCount - 1}
@@ -328,6 +462,7 @@ export default function GameView({
                 <section className="game-guess">
                     <div className="guess-heading">
                         <h2>Your guess</h2>
+
                         <span className="guess-counter">
                             {guesses.length} / {maxGuesses} incorrect
                         </span>
@@ -400,6 +535,7 @@ export default function GameView({
                             {guesses.map((guess, index) => (
                                 <li key={`${guess}-${index}`}>
                                     <span>{guess}</span>
+
                                     <span className="incorrect-label">
                                         Incorrect
                                     </span>

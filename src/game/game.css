@@ -649,3 +649,108 @@
     border-top: 2px solid #d1d5db;
     font-size: 1rem;
 }
+
+
+/* Silhouette loading and error states */
+
+.silhouette-image-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 100px;
+}
+
+.silhouette-loading,
+.silhouette-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #687386;
+    font-size: 12px;
+    text-align: center;
+    min-height: 100px;
+}
+
+.silhouette-spinner {
+    width: 26px;
+    height: 26px;
+    border: 3px solid #dce4ef;
+    border-top-color: #315f9e;
+    border-radius: 50%;
+    animation: silhouette-spin 0.8s linear infinite;
+}
+
+@keyframes silhouette-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.silhouette-hidden {
+    display: none;
+}
+
+.silhouette-loaded {
+    display: block;
+}
+
+.silhouette-error {
+    color: #8791a0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .silhouette-spinner {
+        animation: none;
+        border-top-color: #315f9e;
+    }
+}
+
+
+/* Center loading and informational screens */
+
+.game-status-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.game-status-page .game-message-card {
+    width: 100%;
+    max-width: 420px;
+    box-sizing: border-box;
+}
+
+.game-loading-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 24px;
+}
+
+.game-loading-indicator p {
+    margin: 0;
+}
+
+/* Reset button styling for navigation links */
+
+button.game-home-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+button.game-home-link:hover {
+    text-decoration: underline;
+}

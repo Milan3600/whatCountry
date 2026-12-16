@@ -1,7 +1,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { connect } from "react-redux";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import GameView from "./gameView.jsx";
 
@@ -24,6 +24,8 @@ import {
     selectUNMemberCountries,
     selectCountriesStatus
 } from "../country/countryModel.js";
+
+import { getCountrySilhouette } from "../country/silhouetteService.js";
 
 import { selectAuthUser } from "../auth/authModel.js";
 
@@ -58,6 +60,7 @@ function GamePresenter({
     requestGameResultSave
 }) {
     const { mode } = useParams();
+    const navigate = useNavigate();
 
     const [currentGuess, setCurrentGuess] = useState("");
     const [showSuggestions, setShowSuggestions] = useState(true);
@@ -65,6 +68,7 @@ function GamePresenter({
 
     const savedGameRef = useRef(null);
 
+    // Start an unlimited game after country data has loaded.
     useEffect(() => {
         if (
             mode === "unlimited" &&
@@ -85,6 +89,7 @@ function GamePresenter({
         startGame
     ]);
 
+    // Update the game timer while the game is active.
     useEffect(() => {
         if (game.status !== "playing" || !game.startedAt) {
             return;
@@ -99,7 +104,7 @@ function GamePresenter({
         return () => clearInterval(intervalId);
     }, [game.status, game.startedAt]);
 
-    // Request saving each completed game only once.
+    // Save each completed game only once.
     useEffect(() => {
         if (
             mode !== "unlimited" ||
@@ -175,12 +180,8 @@ function GamePresenter({
         setShowSuggestions(false);
     }
 
-    function handleRevealNeighbourOutlines() {
-        revealOutlines();
-    }
-
-    function handleRevealNeighbourNames() {
-        revealNames();
+    function handleBackHome() {
+        navigate("/");
     }
 
     const normalizedInput = normalizeText(currentGuess);
@@ -203,57 +204,45 @@ function GamePresenter({
         )
         : 0;
 
+    // Prepare silhouette URLs before passing clue data to the View.
+    const displayedClue = clue
+        ? {
+            ...clue,
+            index: game.activeClueIndex,
+            silhouetteUrl:
+                clue.type === "silhouette"
+                    ? getCountrySilhouette(clue.countryCode)
+                    : null,
+            neighbouringCountries:
+                (clue.neighbouringCountries ?? []).map((country) => ({
+                    ...country,
+                    silhouetteUrl: getCountrySilhouette(country.code)
+                }))
+        }
+        : null;
+
+    // Determine which page state the View should display.
+    let pageStatus = "ready";
+
     if (
         countriesStatus === "loading" ||
         countriesStatus === "idle"
     ) {
-        return (
-            <main>
-                <h1>What Country?</h1>
-                <p>Loading countries...</p>
-            </main>
-        );
-    }
-
-    if (countriesStatus === "failed") {
-        return (
-            <main>
-                <h1>Could not load countries</h1>
-                <p>Please refresh the page and try again.</p>
-            </main>
-        );
-    }
-
-    if (mode !== "unlimited") {
-        return (
-            <main>
-                <h1>Daily mode</h1>
-                <p>Daily mode is not implemented yet.</p>
-            </main>
-        );
-    }
-
-    if (
+        pageStatus = "countries-loading";
+    } else if (countriesStatus === "failed") {
+        pageStatus = "countries-failed";
+    } else if (mode !== "unlimited") {
+        pageStatus = "daily-unavailable";
+    } else if (
         game.status === "idle" ||
         game.status === "loading"
     ) {
-        return (
-            <main>
-                <h1>What Country?</h1>
-                <p>Starting your game...</p>
-            </main>
-        );
+        pageStatus = "game-loading";
     }
-
-    const displayedClue = clue
-        ? {
-            ...clue,
-            index: game.activeClueIndex
-        }
-        : null;
 
     return (
         <GameView
+            pageStatus={pageStatus}
             status={status}
             error={game.error}
             guessError={game.guessError}
@@ -270,8 +259,9 @@ function GamePresenter({
             onPreviousClue={previousClue}
             onNextClue={nextClue}
             onPlayAgain={startNewGame}
-            onRevealNeighbourOutlines={handleRevealNeighbourOutlines}
-            onRevealNeighbourNames={handleRevealNeighbourNames}
+            onRevealNeighbourOutlines={revealOutlines}
+            onRevealNeighbourNames={revealNames}
+            onBackHome={handleBackHome}
             neighbourHintLevel={game.neighbourHintLevel}
             score={score}
             scoreBreakdown={game.scoreBreakdown}
