@@ -1,6 +1,7 @@
+
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { connect } from "react-redux";
 
 import {
     selectAuthUser
@@ -14,13 +15,13 @@ import {
 
 import ProfileView from "./profileView.jsx";
 
-export default function ProfilePresenter() {
+function ProfilePresenter({
+    user,
+    profile,
+    loading,
+    error
+}) {
     const navigate = useNavigate();
-
-    const user = useSelector(selectAuthUser);
-    const profile = useSelector(selectUserProfile);
-    const loading = useSelector(selectProfileLoading);
-    const error = useSelector(selectProfileError);
 
     useEffect(() => {
         if (user === null) {
@@ -49,3 +50,14 @@ export default function ProfilePresenter() {
         />
     );
 }
+
+function mapStateToProps(state) {
+    return {
+        user: selectAuthUser(state),
+        profile: selectUserProfile(state),
+        loading: selectProfileLoading(state),
+        error: selectProfileError(state)
+    };
+}
+
+export default connect(mapStateToProps)(ProfilePresenter);

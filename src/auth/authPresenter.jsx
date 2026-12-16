@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { connect } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 import AuthView from "./authView.jsx";
@@ -12,12 +13,14 @@ import {
     clearAuthError
 } from "./authModel.js";
 
-export default function AuthPresenter() {
-    const dispatch = useDispatch();
+function AuthPresenter({
+    loading,
+    error,
+    register,
+    login,
+    clearError
+}) {
     const navigate = useNavigate();
-
-    const loading = useSelector(selectAuthLoading);
-    const error = useSelector(selectAuthError);
 
     const [isRegistering, setIsRegistering] = useState(false);
     const [email, setEmail] = useState("");
@@ -31,11 +34,9 @@ export default function AuthPresenter() {
             password
         };
 
-        const action = isRegistering
-            ? registerUser(credentials)
-            : loginUser(credentials);
-
-        const result = await dispatch(action);
+        const result = isRegistering
+            ? await register(credentials)
+            : await login(credentials);
 
         if (result.meta.requestStatus === "fulfilled") {
             setPassword("");
@@ -44,19 +45,19 @@ export default function AuthPresenter() {
     }
 
     function toggleMode() {
-        dispatch(clearAuthError());
+        clearError();
         setIsRegistering((current) => !current);
         setPassword("");
     }
 
     function handleEmailChange(value) {
         setEmail(value);
-        dispatch(clearAuthError());
+        clearError();
     }
 
     function handlePasswordChange(value) {
         setPassword(value);
-        dispatch(clearAuthError());
+        clearError();
     }
 
     return (
@@ -74,3 +75,23 @@ export default function AuthPresenter() {
         />
     );
 }
+
+function mapStateToProps(state) {
+    return {
+        loading: selectAuthLoading(state),
+        error: selectAuthError(state)
+    };
+}
+
+function mapDispatchToProps(dispatch) {
+    return {
+        register: (credentials) => dispatch(registerUser(credentials)),
+        login: (credentials) => dispatch(loginUser(credentials)),
+        clearError: () => dispatch(clearAuthError())
+    };
+}
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(AuthPresenter);
