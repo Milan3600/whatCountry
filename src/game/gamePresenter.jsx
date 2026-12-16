@@ -68,12 +68,11 @@ function GamePresenter({
 
     const savedGameRef = useRef(null);
 
-    // Start an unlimited game after country data has loaded.
+    // Start a fresh unlimited game whenever the user enters this route.
     useEffect(() => {
         if (
             mode === "unlimited" &&
-            countriesStatus === "succeeded" &&
-            game.status === "idle"
+            countriesStatus === "succeeded"
         ) {
             startGame({
                 countries: eligibleCountries,
@@ -83,13 +82,12 @@ function GamePresenter({
     }, [
         mode,
         countriesStatus,
-        game.status,
         eligibleCountries,
         countries,
         startGame
     ]);
 
-    // Update the game timer while the game is active.
+    // Update the timer while the game is active.
     useEffect(() => {
         if (game.status !== "playing" || !game.startedAt) {
             return;
@@ -134,6 +132,7 @@ function GamePresenter({
     function startNewGame() {
         setCurrentGuess("");
         setShowSuggestions(true);
+        setNow(Date.now());
 
         if (
             mode === "unlimited" &&
