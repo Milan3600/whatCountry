@@ -43,6 +43,7 @@ function ProfilePresenter({
     return (
         <ProfileView
             email={user.email}
+            displayName={profile?.displayName ?? ""}
             stats={stats}
             loading={loading}
             error={error}

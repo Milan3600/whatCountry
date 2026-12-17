@@ -82,3 +82,14 @@
         grid-template-columns: 1fr;
     }
 }
+
+.profile-identity {
+    text-align: left;
+    width: 100%;
+    margin: 20px 0;
+}
+
+.profile-identity p {
+    margin: 8px 0;
+    text-align: left;
+}

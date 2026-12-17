@@ -1,7 +1,9 @@
+
 import "./profile.css";
 
 export default function ProfileView({
     email,
+    displayName,
     stats,
     loading,
     error,
@@ -18,7 +20,17 @@ export default function ProfileView({
             <section className="profile-card">
                 <h1>Your Profile</h1>
 
-                <p className="profile-email">{email}</p>
+                <div className="profile-identity">
+                    <p>
+                        <strong>Username:</strong>{" "}
+                        {displayName || "Not set"}
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong>{" "}
+                        {email}
+                    </p>
+                </div>
 
                 {loading ? (
                     <p>Loading your statistics...</p>
