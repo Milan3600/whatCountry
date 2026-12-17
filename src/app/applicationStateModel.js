@@ -1,3 +1,4 @@
+
 import {
     configureStore,
     createListenerMiddleware,
@@ -16,7 +17,10 @@ import gameReducer, {
     revealNeighbourNames,
     restoreDailyGameProgress,
     dailyProgressLoadCompleted,
-    dailyProgressLoadFailed
+    dailyProgressLoadFailed,
+    dailyHomeStatusRequested,
+    dailyHomeStatusLoaded,
+    dailyHomeStatusLoadFailed
 } from "../game/gameModel.js";
 
 import authReducer, {
@@ -44,6 +48,24 @@ const persistenceListener = createListenerMiddleware();
 
 // Serialize Daily progress writes so an older write cannot finish last.
 let dailySaveQueue = Promise.resolve();
+
+// Extract only player progress, not the deterministically generated challenge.
+function getDailyProgress(game) {
+    return {
+        dateKey: game.dateKey,
+        guesses: game.guesses,
+        guessedCountryCodes: game.guessedCountryCodes,
+        revealedClueCount: game.revealedClueCount,
+        activeClueIndex: game.activeClueIndex,
+        neighbourHintLevel: game.neighbourHintLevel,
+        hintPenalty: game.hintPenalty,
+        status: game.status,
+        score: game.score,
+        scoreBreakdown: game.scoreBreakdown,
+        startedAt: game.startedAt,
+        endedAt: game.endedAt
+    };
+}
 
 // Load or clear the profile whenever authentication changes.
 persistenceListener.startListening({
@@ -113,7 +135,9 @@ persistenceListener.startListening({
     }
 });
 
-// Load the signed-in user's saved progress after generating today's challenge.
+// Load saved progress after generating today's deterministic challenge.
+// If no progress exists, immediately save the initial attempt so that
+// startedAt survives leaving the game before the first guess.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
 
@@ -140,7 +164,6 @@ persistenceListener.startListening({
             const currentUser = currentState.auth.user;
             const currentGame = currentState.game;
 
-            // Do not restore progress into a different account or date.
             if (
                 currentUser?.uid !== user.uid ||
                 currentGame.mode !== "daily" ||
@@ -154,7 +177,23 @@ persistenceListener.startListening({
                     restoreDailyGameProgress(savedProgress)
                 );
             } else {
-                listenerApi.dispatch(dailyProgressLoadCompleted());
+                const initialProgress = getDailyProgress(currentGame);
+
+                await saveDailyGameProgress(
+                    user,
+                    dateKey,
+                    initialProgress
+                );
+
+                const latestState = listenerApi.getState();
+
+                if (
+                    latestState.auth.user?.uid === user.uid &&
+                    latestState.game.mode === "daily" &&
+                    latestState.game.dateKey === dateKey
+                ) {
+                    listenerApi.dispatch(dailyProgressLoadCompleted());
+                }
             }
         } catch (error) {
             const currentState = listenerApi.getState();
@@ -165,13 +204,13 @@ persistenceListener.startListening({
                 currentState.game.dateKey === dateKey
             ) {
                 console.error(
-                    "Could not load daily game progress:",
+                    "Could not load or initialize daily game progress:",
                     error
                 );
 
                 listenerApi.dispatch(
                     dailyProgressLoadFailed(
-                        "Could not load your saved Daily challenge. Please return home and try again."
+                        "Could not load or initialize your Daily challenge. Please return home and try again."
                     )
                 );
             }
@@ -207,8 +246,6 @@ persistenceListener.startListening({
         const dateKey = game.dateKey;
         const progress = getDailyProgress(game);
 
-        // Queue writes in dispatch order and check the account again
-        // immediately before writing.
         dailySaveQueue = dailySaveQueue
             .catch(() => {})
             .then(async () => {
@@ -240,23 +277,74 @@ persistenceListener.startListening({
     }
 });
 
-// Extract only player progress, not the deterministically generated challenge.
-function getDailyProgress(game) {
-    return {
-        dateKey: game.dateKey,
-        guesses: game.guesses,
-        guessedCountryCodes: game.guessedCountryCodes,
-        revealedClueCount: game.revealedClueCount,
-        activeClueIndex: game.activeClueIndex,
-        neighbourHintLevel: game.neighbourHintLevel,
-        hintPenalty: game.hintPenalty,
-        status: game.status,
-        score: game.score,
-        scoreBreakdown: game.scoreBreakdown,
-        startedAt: game.startedAt,
-        endedAt: game.endedAt
-    };
-}
+// Load today's saved Daily status for the Home screen.
+persistenceListener.startListening({
+    actionCreator: dailyHomeStatusRequested,
+
+    effect: async (action, listenerApi) => {
+        const dateKey = action.payload;
+        const user = listenerApi.getState().auth.user;
+
+        if (!user?.uid || !dateKey) {
+            return;
+        }
+
+        try {
+            // Wait for pending game-progress writes before checking status.
+            await dailySaveQueue.catch(() => {});
+
+            const progress = await loadDailyGameProgress(
+                user,
+                dateKey
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (
+                latestState.auth.user?.uid !== user.uid ||
+                new Date().toISOString().slice(0, 10) !== dateKey
+            ) {
+                return;
+            }
+
+            let status = "not-started";
+
+            if (progress?.status === "playing") {
+                status = "in-progress";
+            } else if (
+                progress?.status === "won" ||
+                progress?.status === "lost"
+            ) {
+                status = "completed";
+            }
+
+            listenerApi.dispatch(
+                dailyHomeStatusLoaded({
+                    dateKey,
+                    status
+                })
+            );
+        } catch (error) {
+            console.error(
+                "Could not load Daily status for Home:",
+                error
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (
+                latestState.auth.user?.uid === user.uid &&
+                new Date().toISOString().slice(0, 10) === dateKey
+            ) {
+                listenerApi.dispatch(
+                    dailyHomeStatusLoadFailed(
+                        "Could not check today's Daily challenge. Please refresh the page."
+                    )
+                );
+            }
+        }
+    }
+});
 
 // Shared application state.
 export const store = configureStore({

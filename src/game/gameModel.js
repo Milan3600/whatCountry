@@ -1,3 +1,4 @@
+
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import {
@@ -27,6 +28,10 @@ const initialState = {
     endedAt: null,
     dailyProgressLoaded: false,
     dailyProgressError: null,
+    dailyHomeStatus: "unknown",
+    dailyHomeStatusDateKey: null,
+    dailyHomeStatusLoading: false,
+    dailyHomeStatusError: null,
     error: null
 };
 
@@ -105,7 +110,6 @@ function canStartGame(getState) {
 // Unlimited Mode: choose a random country and random clues.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
-
     async ({ countries, allCountries }, { rejectWithValue }) => {
         if (!Array.isArray(countries) || countries.length === 0) {
             return rejectWithValue(
@@ -139,7 +143,6 @@ export const startUnlimitedGame = createAsyncThunk(
             "No eligible countries with enough clues are available."
         );
     },
-
     {
         condition: (_, { getState }) => canStartGame(getState)
     }
@@ -148,7 +151,6 @@ export const startUnlimitedGame = createAsyncThunk(
 // Daily Mode: choose the same country and clues for a given UTC date.
 export const startDailyGame = createAsyncThunk(
     "game/startDailyGame",
-
     async ({ countries, allCountries }, { rejectWithValue }) => {
         if (!Array.isArray(countries) || countries.length === 0) {
             return rejectWithValue(
@@ -221,7 +223,6 @@ export const startDailyGame = createAsyncThunk(
             "No eligible countries with enough clues are available."
         );
     },
-
     {
         condition: (_, { getState }) => canStartGame(getState)
     }
@@ -358,7 +359,6 @@ const gameSlice = createSlice({
                 );
 
                 state.score = state.scoreBreakdown.finalScore;
-
                 return;
             }
 
@@ -367,7 +367,6 @@ const gameSlice = createSlice({
                 state.endedAt = endTime;
                 state.score = 0;
                 state.scoreBreakdown = null;
-
                 return;
             }
 
@@ -412,7 +411,8 @@ const gameSlice = createSlice({
             if (
                 Number.isInteger(index) &&
                 index >= 0 &&
-                index < state.revealedClueCount
+                index < state.revealedClueCount &&
+                (state.mode !== "daily" || state.dailyProgressLoaded)
             ) {
                 state.activeClueIndex = index;
             }
@@ -474,8 +474,28 @@ const gameSlice = createSlice({
             if (state.mode === "daily") {
                 state.dailyProgressLoaded = false;
                 state.dailyProgressError =
-                    action.payload || "Could not load your saved Daily progress.";
+                    action.payload ||
+                    "Could not load your saved Daily progress.";
             }
+        },
+
+        dailyHomeStatusRequested: (state, action) => {
+            state.dailyHomeStatus = "unknown";
+            state.dailyHomeStatusLoading = true;
+            state.dailyHomeStatusError = null;
+            state.dailyHomeStatusDateKey = action.payload;
+        },
+
+        dailyHomeStatusLoaded: (state, action) => {
+            state.dailyHomeStatus = action.payload.status;
+            state.dailyHomeStatusDateKey = action.payload.dateKey;
+            state.dailyHomeStatusLoading = false;
+            state.dailyHomeStatusError = null;
+        },
+
+        dailyHomeStatusLoadFailed: (state, action) => {
+            state.dailyHomeStatusLoading = false;
+            state.dailyHomeStatusError = action.payload;
         },
 
         resetGame: () => initialState
@@ -511,6 +531,9 @@ export const {
     restoreDailyGameProgress,
     dailyProgressLoadCompleted,
     dailyProgressLoadFailed,
+    dailyHomeStatusRequested,
+    dailyHomeStatusLoaded,
+    dailyHomeStatusLoadFailed,
     resetGame
 } = gameSlice.actions;
 
