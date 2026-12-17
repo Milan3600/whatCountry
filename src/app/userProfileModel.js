@@ -78,6 +78,10 @@ const userProfileSlice = createSlice({
         displayNameUpdateFailed: (state, action) => {
             state.updatingDisplayName = false;
             state.displayNameUpdateError = action.payload;
+        },
+
+        displayNameUpdateErrorCleared: (state) => {
+            state.displayNameUpdateError = null;
         }
     }
 });
@@ -92,16 +96,15 @@ export const {
     unlimitedGameResultSaveFailed,
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
-    displayNameUpdateFailed
+    displayNameUpdateFailed,
+    displayNameUpdateErrorCleared
 } = userProfileSlice.actions;
 
 export const selectUserProfile = (state) => state.userProfile.profile;
 export const selectProfileLoading = (state) => state.userProfile.loading;
 export const selectProfileError = (state) => state.userProfile.error;
-
 export const selectUpdatingDisplayName = (state) =>
     state.userProfile.updatingDisplayName;
-
 export const selectDisplayNameUpdateError = (state) =>
     state.userProfile.displayNameUpdateError;
 
