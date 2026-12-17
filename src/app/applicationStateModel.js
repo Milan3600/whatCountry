@@ -55,15 +55,14 @@ import {
     loadDailyGameProgress,
     saveDailyGameProgress,
     recordDailyGameResult,
+    submitDailyLeaderboardResult,
     updateDisplayName
 } from "./userProfilePersistence.js";
 
 const persistenceListener = createListenerMiddleware();
 
-// Serialize Daily progress writes so an older write cannot finish last.
 let dailySaveQueue = Promise.resolve();
 
-// Extract only player progress, not the deterministically generated challenge.
 function getDailyProgress(game) {
     return {
         dateKey: game.dateKey,
@@ -232,8 +231,8 @@ persistenceListener.startListening({
     }
 });
 
-// Record a completed Daily challenge exactly once.
-// Also retry when a previously completed challenge is restored.
+// Record personal Daily statistics and submit a shared leaderboard result.
+// This also retries when a completed Daily challenge is restored.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
@@ -249,7 +248,6 @@ persistenceListener.startListening({
         const game = currentState.game;
         const user = currentState.auth.user;
 
-        // Only handle a transition from playing to a completed Daily game.
         if (
             !user?.uid ||
             previousGame.mode !== "daily" ||
@@ -265,16 +263,21 @@ persistenceListener.startListening({
         const userId = user.uid;
         const dateKey = game.dateKey;
 
+        const result = {
+            status: game.status,
+            score: game.score,
+            elapsedTimeMs: game.elapsedTimeMs,
+            guessesUsed: game.guesses.length
+        };
+
+        // Save personal statistics.
         listenerApi.dispatch(dailyGameResultSaveRequested());
 
         try {
             const updatedStats = await recordDailyGameResult(
                 user,
                 dateKey,
-                {
-                    status: game.status,
-                    score: game.score
-                }
+                result
             );
 
             const latestState = listenerApi.getState();
@@ -297,6 +300,20 @@ persistenceListener.startListening({
                     dailyGameResultSaveFailed(error.message)
                 );
             }
+        }
+
+        // Submit the result to the shared leaderboard independently.
+        try {
+            await submitDailyLeaderboardResult(
+                user,
+                dateKey,
+                result
+            );
+        } catch (error) {
+            console.error(
+                "Could not submit Daily leaderboard result:",
+                error
+            );
         }
     }
 });
@@ -513,7 +530,6 @@ persistenceListener.startListening({
     }
 });
 
-// Shared application state.
 export const store = configureStore({
     reducer: {
         countries: countryReducer,
@@ -528,7 +544,6 @@ export const store = configureStore({
         )
 });
 
-// Load country data through the application state.
 export const initializeApplication = () => (dispatch) => {
     return dispatch(loadCountries());
 };
