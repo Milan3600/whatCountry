@@ -17,10 +17,22 @@ export default function ProfileView({
     onSaveDisplayName,
     onBack
 }) {
-    const winRate = stats.unlimitedGamesPlayed > 0
+    const unlimitedWinRate = stats.unlimitedGamesPlayed > 0
         ? Math.round(
             (stats.unlimitedGamesWon / stats.unlimitedGamesPlayed) * 100
         )
+        : 0;
+
+    const dailyWinRate = stats.dailyGamesPlayed > 0
+        ? Math.round(
+            (stats.dailyGamesWon / stats.dailyGamesPlayed) * 100
+        )
+        : 0;
+
+    const dailyAverageScore = stats.dailyGamesPlayed > 0
+        ? Math.round(
+            (stats.dailyTotalScore / stats.dailyGamesPlayed) * 10
+        ) / 10
         : 0;
 
     const cleanedName = newDisplayName.trim();
@@ -130,34 +142,72 @@ export default function ProfileView({
                     <p className="profile-error">{error}</p>
                 ) : (
                     <>
-                        <h2>Unlimited Statistics</h2>
+                        <section className="profile-stat-section">
+                            <h2>Unlimited Statistics</h2>
 
-                        <div className="profile-stats">
-                            <div className="profile-stat">
-                                <span>Games played</span>
-                                <strong>{stats.unlimitedGamesPlayed}</strong>
-                            </div>
+                            <div className="profile-stats">
+                                <div className="profile-stat">
+                                    <span>Games played</span>
+                                    <strong>{stats.unlimitedGamesPlayed}</strong>
+                                </div>
 
-                            <div className="profile-stat">
-                                <span>Games won</span>
-                                <strong>{stats.unlimitedGamesWon}</strong>
-                            </div>
+                                <div className="profile-stat">
+                                    <span>Games won</span>
+                                    <strong>{stats.unlimitedGamesWon}</strong>
+                                </div>
 
-                            <div className="profile-stat">
-                                <span>Win rate</span>
-                                <strong>{winRate}%</strong>
-                            </div>
+                                <div className="profile-stat">
+                                    <span>Win rate</span>
+                                    <strong>{unlimitedWinRate}%</strong>
+                                </div>
 
-                            <div className="profile-stat">
-                                <span>Total score</span>
-                                <strong>{stats.totalScore}</strong>
-                            </div>
+                                <div className="profile-stat">
+                                    <span>Total score</span>
+                                    <strong>{stats.totalScore}</strong>
+                                </div>
 
-                            <div className="profile-stat">
-                                <span>Best score</span>
-                                <strong>{stats.bestScore}</strong>
+                                <div className="profile-stat">
+                                    <span>Best score</span>
+                                    <strong>{stats.bestScore}</strong>
+                                </div>
                             </div>
-                        </div>
+                        </section>
+
+                        <section className="profile-stat-section">
+                            <h2>Daily Statistics</h2>
+
+                            <div className="profile-stats">
+                                <div className="profile-stat">
+                                    <span>Games played</span>
+                                    <strong>{stats.dailyGamesPlayed}</strong>
+                                </div>
+
+                                <div className="profile-stat">
+                                    <span>Games won</span>
+                                    <strong>{stats.dailyGamesWon}</strong>
+                                </div>
+
+                                <div className="profile-stat">
+                                    <span>Win rate</span>
+                                    <strong>{dailyWinRate}%</strong>
+                                </div>
+
+                                <div className="profile-stat">
+                                    <span>Total score</span>
+                                    <strong>{stats.dailyTotalScore}</strong>
+                                </div>
+
+                                <div className="profile-stat">
+                                    <span>Average score</span>
+                                    <strong>{dailyAverageScore}</strong>
+                                </div>
+
+                                <div className="profile-stat">
+                                    <span>Best score</span>
+                                    <strong>{stats.dailyBestScore}</strong>
+                                </div>
+                            </div>
+                        </section>
                     </>
                 )}
 

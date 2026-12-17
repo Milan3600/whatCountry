@@ -1,3 +1,4 @@
+
 .profile-page {
     min-height: 100vh;
     display: flex;
@@ -22,65 +23,9 @@
     margin-top: 0;
 }
 
-.profile-email {
-    text-align: center;
-    color: #666;
-    overflow-wrap: anywhere;
-}
-
 .profile-card h2 {
-    margin-top: 32px;
-}
-
-.profile-stats {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    margin: 20px 0;
-}
-
-.profile-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 20px;
-    background: #f5f7fa;
-    border-radius: 10px;
-}
-
-.profile-stat span {
-    color: #666;
-    font-size: 14px;
-}
-
-.profile-stat strong {
-    font-size: 25px;
-}
-
-.profile-error {
-    color: #b42318;
-}
-
-.profile-card button {
-    width: 100%;
-    margin-top: 20px;
-    padding: 13px;
-    border: none;
-    border-radius: 8px;
-    background: #24552c;
-    color: white;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-@media (max-width: 480px) {
-    .profile-card {
-        padding: 24px;
-    }
-
-    .profile-stats {
-        grid-template-columns: 1fr;
-    }
+    margin-top: 24px;
+    margin-bottom: 16px;
 }
 
 .profile-identity {
@@ -92,8 +37,8 @@
 .profile-identity p {
     margin: 8px 0;
     text-align: left;
+    overflow-wrap: anywhere;
 }
-
 
 .profile-username {
     display: flex;
@@ -105,13 +50,6 @@
 
 .profile-username p {
     margin: 8px 0;
-}
-
-.profile-card .profile-edit-button {
-    width: auto;
-    margin: 0;
-    padding: 8px 14px;
-    font-size: 14px;
 }
 
 .profile-name-form {
@@ -144,6 +82,25 @@
     gap: 10px;
 }
 
+.profile-card button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #24552c;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.profile-card .profile-edit-button {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
 .profile-card .profile-name-actions button {
     flex: 1;
     margin-top: 10px;
@@ -156,4 +113,56 @@
 
 .profile-card .profile-name-actions .profile-cancel-button {
     background: #666;
+}
+
+.profile-stat-section {
+    margin-top: 32px;
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.profile-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: #f5f7fa;
+    border-radius: 10px;
+}
+
+.profile-stat span {
+    color: #666;
+    font-size: 14px;
+}
+
+.profile-stat strong {
+    font-size: 25px;
+}
+
+.profile-error {
+    color: #b42318;
+}
+
+@media (max-width: 480px) {
+    .profile-page {
+        padding: 16px;
+        align-items: flex-start;
+    }
+
+    .profile-card {
+        padding: 24px;
+    }
+
+    .profile-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-name-actions {
+        flex-direction: column;
+    }
 }

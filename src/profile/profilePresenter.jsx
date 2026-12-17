@@ -56,11 +56,30 @@ function ProfilePresenter({
         return null;
     }
 
-    const stats = profile?.stats ?? {
-        unlimitedGamesPlayed: 0,
-        unlimitedGamesWon: 0,
-        totalScore: 0,
-        bestScore: 0
+    const stats = {
+        unlimitedGamesPlayed:
+            profile?.stats?.unlimitedGamesPlayed ?? 0,
+
+        unlimitedGamesWon:
+            profile?.stats?.unlimitedGamesWon ?? 0,
+
+        totalScore:
+            profile?.stats?.totalScore ?? 0,
+
+        bestScore:
+            profile?.stats?.bestScore ?? 0,
+
+        dailyGamesPlayed:
+            profile?.stats?.dailyGamesPlayed ?? 0,
+
+        dailyGamesWon:
+            profile?.stats?.dailyGamesWon ?? 0,
+
+        dailyTotalScore:
+            profile?.stats?.dailyTotalScore ?? 0,
+
+        dailyBestScore:
+            profile?.stats?.dailyBestScore ?? 0
     };
 
     function handleStartEditing() {
