@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useRef } from "react";
 import { connect } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
@@ -16,7 +17,9 @@ import {
     selectScore,
     selectGame,
     revealNeighbourOutlines,
-    revealNeighbourNames
+    revealNeighbourNames,
+    resumeDailyTimer,
+    pauseDailyTimer
 } from "./gameModel.js";
 
 import {
@@ -87,6 +90,8 @@ function GamePresenter({
     changeActiveClue,
     revealOutlines,
     revealNames,
+    resumeDaily,
+    pauseDaily,
     requestGameResultSave
 }) {
     const { mode } = useParams();
@@ -168,8 +173,33 @@ function GamePresenter({
         startDaily
     ]);
 
-    // Update the visible timer. Daily Mode also checks for UTC midnight,
-    // including when the player leaves the game open overnight.
+    // Resume the Daily timer only while this game page is active.
+    // Leaving the page accumulates the elapsed time and pauses the timer.
+    useEffect(() => {
+        if (
+            mode !== "daily" ||
+            game.mode !== "daily" ||
+            !game.dailyProgressLoaded ||
+            game.status !== "playing"
+        ) {
+            return;
+        }
+
+        resumeDaily(Date.now());
+
+        return () => {
+            pauseDaily(Date.now());
+        };
+    }, [
+        mode,
+        game.mode,
+        game.dailyProgressLoaded,
+        game.status,
+        resumeDaily,
+        pauseDaily
+    ]);
+
+    // Update the visible timer and check for UTC midnight.
     useEffect(() => {
         if (mode === "daily") {
             const intervalId = setInterval(() => {
@@ -335,14 +365,27 @@ function GamePresenter({
             .map((country) => country.name)
         : [];
 
-    const elapsedTime = game.startedAt
-        ? Math.max(
-            0,
-            Math.floor(
-                ((game.endedAt ?? now) - game.startedAt) / 1000
-            )
+    // Daily time is accumulated only while the Daily game page is active.
+    // Unlimited time retains its original start-to-end calculation.
+    const elapsedTime = game.mode === "daily"
+        ? Math.floor(
+            (
+                game.elapsedTimeMs +
+                (
+                    game.timerStartedAt
+                        ? Math.max(0, now - game.timerStartedAt)
+                        : 0
+                )
+            ) / 1000
         )
-        : 0;
+        : game.startedAt
+            ? Math.max(
+                0,
+                Math.floor(
+                    ((game.endedAt ?? now) - game.startedAt) / 1000
+                )
+            )
+            : 0;
 
     const dailyCountdown = formatDailyCountdown(now);
 
@@ -473,6 +516,12 @@ function mapDispatchToProps(dispatch) {
 
         revealNames: () =>
             dispatch(revealNeighbourNames()),
+
+        resumeDaily: (timestamp) =>
+            dispatch(resumeDailyTimer(timestamp)),
+
+        pauseDaily: (timestamp) =>
+            dispatch(pauseDailyTimer(timestamp)),
 
         requestGameResultSave: (result) =>
             dispatch(unlimitedGameResultSaveRequested(result))
