@@ -10,13 +10,11 @@ import {
 import { db } from "./firebaseConfig.js";
 
 const INITIAL_STATS = {
-    // Unlimited statistics
     unlimitedGamesPlayed: 0,
     unlimitedGamesWon: 0,
     totalScore: 0,
     bestScore: 0,
 
-    // Daily statistics
     dailyGamesPlayed: 0,
     dailyGamesWon: 0,
     dailyTotalScore: 0,
@@ -26,7 +24,6 @@ const INITIAL_STATS = {
 const MIN_DISPLAY_NAME_LENGTH = 3;
 const MAX_DISPLAY_NAME_LENGTH = 20;
 
-// Convert Firestore values into data that Redux can safely store.
 function makeSerializable(value) {
     if (value && typeof value.toDate === "function") {
         return value.toDate().toISOString();
@@ -48,7 +45,6 @@ function makeSerializable(value) {
     return value;
 }
 
-// Ensure existing profiles contain all statistics fields.
 function mergeStats(existingStats = {}) {
     return {
         ...INITIAL_STATS,
@@ -56,7 +52,6 @@ function mergeStats(existingStats = {}) {
     };
 }
 
-// Validate and normalize a display name.
 export function normalizeDisplayName(displayName) {
     if (typeof displayName !== "string") {
         throw new Error("Please enter a valid display name.");
@@ -85,8 +80,6 @@ export function normalizeDisplayName(displayName) {
     };
 }
 
-// Reserve a display name for a user.
-// The transaction prevents two users from claiming the same name.
 export async function reserveDisplayName(displayName, userId) {
     if (!userId) {
         throw new Error("You must be signed in to reserve a display name.");
@@ -120,7 +113,6 @@ export async function reserveDisplayName(displayName, userId) {
     return cleanedName;
 }
 
-// Release a reserved display name, but only if it belongs to this user.
 export async function releaseDisplayName(displayName, userId) {
     if (!displayName || !userId) {
         return;
@@ -142,7 +134,6 @@ export async function releaseDisplayName(displayName, userId) {
     });
 }
 
-// Create or load a user's Firestore profile.
 export async function loadOrCreateUserProfile(user) {
     if (!user?.uid) {
         return null;
@@ -155,7 +146,6 @@ export async function loadOrCreateUserProfile(user) {
         const existingProfile = snapshot.data();
         const updatedStats = mergeStats(existingProfile.stats);
 
-        // Add missing statistics fields without losing existing values.
         await setDoc(
             userRef,
             {
@@ -185,7 +175,6 @@ export async function loadOrCreateUserProfile(user) {
     return makeSerializable(createdSnapshot.data());
 }
 
-// Save a completed Unlimited game result.
 export async function saveUnlimitedGameResult(user, gameResult) {
     if (!user?.uid) {
         return null;
@@ -233,7 +222,6 @@ export async function saveUnlimitedGameResult(user, gameResult) {
     return updatedStats;
 }
 
-// Load a user's progress for a particular UTC Daily challenge.
 export async function loadDailyGameProgress(user, dateKey) {
     if (!user?.uid || !dateKey) {
         return null;
@@ -256,7 +244,6 @@ export async function loadDailyGameProgress(user, dateKey) {
     return makeSerializable(snapshot.data());
 }
 
-// Save a user's progress for a particular UTC Daily challenge.
 export async function saveDailyGameProgress(
     user,
     dateKey,
@@ -284,8 +271,7 @@ export async function saveDailyGameProgress(
     );
 }
 
-// Record a completed Daily challenge exactly once.
-// The profile update and statsRecorded marker are written atomically.
+// Record personal Daily statistics exactly once.
 export async function recordDailyGameResult(
     user,
     dateKey,
@@ -343,7 +329,6 @@ export async function recordDailyGameResult(
             userSnapshot.data().stats
         );
 
-        // Do not count the same challenge twice.
         if (dailyGame.statsRecorded === true) {
             return currentStats;
         }
@@ -368,19 +353,123 @@ export async function recordDailyGameResult(
             )
         };
 
-        // Update the user's statistics.
         transaction.update(userRef, {
             stats: updatedStats,
             updatedAt: serverTimestamp()
         });
 
-        // Mark this challenge as recorded.
         transaction.update(dailyGameRef, {
             statsRecorded: true,
             statsRecordedAt: serverTimestamp()
         });
 
         return updatedStats;
+    });
+}
+
+// Submit a completed Daily result to the shared leaderboard.
+// The user's Firebase UID is the result document ID, so each
+// player can have only one result for each challenge date.
+export async function submitDailyLeaderboardResult(
+    user,
+    dateKey,
+    result
+) {
+    if (!user?.uid) {
+        throw new Error(
+            "You must be signed in to submit a leaderboard result."
+        );
+    }
+
+    if (
+        typeof dateKey !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+    ) {
+        throw new Error("The Daily challenge date is invalid.");
+    }
+
+    if (!result || !["won", "lost"].includes(result.status)) {
+        throw new Error(
+            "Only completed Daily challenges can be submitted."
+        );
+    }
+
+    const score = Number(result.score);
+    const elapsedTimeMs = Number(result.elapsedTimeMs);
+    const guessesUsed = Number(result.guessesUsed);
+
+    if (!Number.isFinite(score) || score < 0) {
+        throw new Error("The leaderboard score is invalid.");
+    }
+
+    if (
+        !Number.isFinite(elapsedTimeMs) ||
+        elapsedTimeMs < 0
+    ) {
+        throw new Error("The completion time is invalid.");
+    }
+
+    if (
+        !Number.isInteger(guessesUsed) ||
+        guessesUsed < 1 ||
+        guessesUsed > 5
+    ) {
+        throw new Error("The number of guesses is invalid.");
+    }
+
+    const userRef = doc(db, "users", user.uid);
+
+    const resultRef = doc(
+        db,
+        "dailyLeaderboards",
+        dateKey,
+        "results",
+        user.uid
+    );
+
+    return runTransaction(db, async (transaction) => {
+        // Read both documents before making any writes.
+        const userSnapshot = await transaction.get(userRef);
+        const resultSnapshot = await transaction.get(resultRef);
+
+        if (!userSnapshot.exists()) {
+            throw new Error("Your user profile could not be found.");
+        }
+
+        // If this player already has a result, do not overwrite it.
+        if (resultSnapshot.exists()) {
+            return {
+                submitted: false,
+                alreadySubmitted: true
+            };
+        }
+
+        const displayName = userSnapshot.data().displayName;
+
+        if (
+            typeof displayName !== "string" ||
+            displayName.trim().length < 3
+        ) {
+            throw new Error(
+                "Please set a valid username before submitting a leaderboard result."
+            );
+        }
+
+        const leaderboardResult = {
+            uid: user.uid,
+            displayName: displayName.trim(),
+            score,
+            elapsedTimeMs,
+            guessesUsed,
+            completedAt: serverTimestamp()
+        };
+
+        transaction.set(resultRef, leaderboardResult);
+
+        return {
+            submitted: true,
+            alreadySubmitted: false
+        };
     });
 }
 
