@@ -93,3 +93,67 @@
     margin: 8px 0;
     text-align: left;
 }
+
+
+.profile-username {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.profile-username p {
+    margin: 8px 0;
+}
+
+.profile-card .profile-edit-button {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.profile-name-form {
+    margin: 12px 0 20px;
+}
+
+.profile-name-form label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.profile-name-form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.profile-name-help {
+    margin: 8px 0;
+    color: #666;
+    font-size: 13px;
+}
+
+.profile-name-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.profile-card .profile-name-actions button {
+    flex: 1;
+    margin-top: 10px;
+}
+
+.profile-card .profile-name-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.profile-card .profile-name-actions .profile-cancel-button {
+    background: #666;
+}

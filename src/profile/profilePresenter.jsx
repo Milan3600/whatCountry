@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
@@ -10,7 +10,10 @@ import {
 import {
     selectUserProfile,
     selectProfileLoading,
-    selectProfileError
+    selectProfileError,
+    selectUpdatingDisplayName,
+    selectDisplayNameUpdateError,
+    displayNameUpdateRequested
 } from "../app/userProfileModel.js";
 
 import ProfileView from "./profileView.jsx";
@@ -19,15 +22,33 @@ function ProfilePresenter({
     user,
     profile,
     loading,
-    error
+    error,
+    updatingDisplayName,
+    displayNameUpdateError,
+    requestDisplayNameUpdate
 }) {
     const navigate = useNavigate();
+
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [newDisplayName, setNewDisplayName] = useState("");
+    const [pendingDisplayName, setPendingDisplayName] = useState("");
 
     useEffect(() => {
         if (user === null) {
             navigate("/login");
         }
     }, [user, navigate]);
+
+    useEffect(() => {
+        if (
+            pendingDisplayName &&
+            profile?.displayName === pendingDisplayName
+        ) {
+            setIsEditingName(false);
+            setPendingDisplayName("");
+            setNewDisplayName("");
+        }
+    }, [profile?.displayName, pendingDisplayName]);
 
     if (user === undefined || user === null) {
         return null;
@@ -40,6 +61,28 @@ function ProfilePresenter({
         bestScore: 0
     };
 
+    function handleStartEditing() {
+        setNewDisplayName(profile?.displayName ?? "");
+        setIsEditingName(true);
+    }
+
+    function handleCancelEditing() {
+        setIsEditingName(false);
+        setNewDisplayName("");
+        setPendingDisplayName("");
+    }
+
+    function handleSaveDisplayName() {
+        const cleanedName = newDisplayName.trim();
+
+        if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanedName)) {
+            return;
+        }
+
+        setPendingDisplayName(cleanedName);
+        requestDisplayNameUpdate(cleanedName);
+    }
+
     return (
         <ProfileView
             email={user.email}
@@ -47,6 +90,14 @@ function ProfilePresenter({
             stats={stats}
             loading={loading}
             error={error}
+            isEditingName={isEditingName}
+            newDisplayName={newDisplayName}
+            updatingDisplayName={updatingDisplayName}
+            displayNameUpdateError={displayNameUpdateError}
+            onStartEditing={handleStartEditing}
+            onCancelEditing={handleCancelEditing}
+            onDisplayNameChange={setNewDisplayName}
+            onSaveDisplayName={handleSaveDisplayName}
             onBack={() => navigate("/")}
         />
     );
@@ -57,8 +108,17 @@ function mapStateToProps(state) {
         user: selectAuthUser(state),
         profile: selectUserProfile(state),
         loading: selectProfileLoading(state),
-        error: selectProfileError(state)
+        error: selectProfileError(state),
+        updatingDisplayName: selectUpdatingDisplayName(state),
+        displayNameUpdateError: selectDisplayNameUpdateError(state)
     };
 }
 
-export default connect(mapStateToProps)(ProfilePresenter);
+const mapDispatchToProps = {
+    requestDisplayNameUpdate: displayNameUpdateRequested
+};
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(ProfilePresenter);
