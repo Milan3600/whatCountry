@@ -8,10 +8,16 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut,
-    onAuthStateChanged
+    onAuthStateChanged,
+    deleteUser
 } from "firebase/auth";
 
 import { auth } from "../app/firebaseConfig.js";
+
+import {
+    loadOrCreateUserProfile,
+    updateDisplayName
+} from "../app/userProfilePersistence.js";
 
 function getAuthErrorMessage(error) {
     switch (error.code) {
@@ -36,13 +42,18 @@ function getAuthErrorMessage(error) {
             return "A network error occurred. Please check your internet connection.";
 
         default:
-            return "Something went wrong. Please try again.";
+            return error.message || "Something went wrong. Please try again.";
     }
 }
 
 export const registerUser = createAsyncThunk(
     "auth/registerUser",
-    async ({ email, password }, { rejectWithValue }) => {
+    async (
+        { email, password, displayName },
+        { rejectWithValue }
+    ) => {
+        let createdUser = null;
+
         try {
             const result = await createUserWithEmailAndPassword(
                 auth,
@@ -50,11 +61,33 @@ export const registerUser = createAsyncThunk(
                 password
             );
 
+            createdUser = result.user;
+
+            // Create the user's profile if it does not exist yet.
+            await loadOrCreateUserProfile(createdUser);
+
+            // Reserve the display name and save it to the profile.
+            const savedDisplayName = await updateDisplayName(
+                createdUser,
+                displayName
+            );
+
             return {
-                uid: result.user.uid,
-                email: result.user.email
+                uid: createdUser.uid,
+                email: createdUser.email,
+                displayName: savedDisplayName
             };
         } catch (error) {
+            // If registration setup fails after Auth account creation,
+            // attempt to delete the newly created account.
+            if (createdUser) {
+                try {
+                    await deleteUser(createdUser);
+                } catch (cleanupError) {
+                    // Preserve the original registration error.
+                }
+            }
+
             return rejectWithValue(getAuthErrorMessage(error));
         }
     }

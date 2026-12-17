@@ -26,7 +26,8 @@ import gameReducer, {
 } from "../game/gameModel.js";
 
 import authReducer, {
-    authUserChanged
+    authUserChanged,
+    registerUser
 } from "../auth/authModel.js";
 
 import userProfileReducer, {
@@ -101,6 +102,50 @@ persistenceListener.startListening({
             const currentUser = listenerApi.getState().auth.user;
 
             if (currentUser?.uid === user.uid) {
+                listenerApi.dispatch(
+                    profileLoadFailed(error.message)
+                );
+            }
+        }
+    }
+});
+
+// Reload the profile after registration has completed.
+// This ensures Redux receives the saved display name, even if the
+// authentication listener initially loaded the profile before it was saved.
+persistenceListener.startListening({
+    actionCreator: registerUser.fulfilled,
+
+    effect: async (action, listenerApi) => {
+        const registeredUser = action.payload;
+
+        if (!registeredUser?.uid) {
+            return;
+        }
+
+        const currentUser = listenerApi.getState().auth.user;
+
+        if (currentUser?.uid !== registeredUser.uid) {
+            return;
+        }
+
+        listenerApi.dispatch(profileLoading());
+
+        try {
+            const profile = await loadOrCreateUserProfile({
+                uid: registeredUser.uid,
+                email: registeredUser.email
+            });
+
+            const latestUser = listenerApi.getState().auth.user;
+
+            if (latestUser?.uid === registeredUser.uid) {
+                listenerApi.dispatch(profileLoaded(profile));
+            }
+        } catch (error) {
+            const latestUser = listenerApi.getState().auth.user;
+
+            if (latestUser?.uid === registeredUser.uid) {
                 listenerApi.dispatch(
                     profileLoadFailed(error.message)
                 );
