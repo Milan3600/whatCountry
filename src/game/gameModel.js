@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import {
@@ -26,6 +25,8 @@ const initialState = {
     scoreBreakdown: null,
     startedAt: null,
     endedAt: null,
+    dailyProgressLoaded: false,
+    dailyProgressError: null,
     error: null
 };
 
@@ -157,7 +158,6 @@ export const startDailyGame = createAsyncThunk(
 
         const dateKey = new Date().toISOString().slice(0, 10);
 
-        // Sort countries to ensure a consistent selection order.
         const candidateCountries = countries
             .filter(isValidCountry)
             .slice()
@@ -173,7 +173,6 @@ export const startDailyGame = createAsyncThunk(
             );
         }
 
-        // Generate a deterministic starting index for this date.
         const countryRandom = createSeededRandom(
             `what-country-daily-country:${dateKey}`
         );
@@ -186,8 +185,6 @@ export const startDailyGame = createAsyncThunk(
             ? allCountries
             : countries;
 
-        // Try countries in a deterministic order until one has
-        // enough clues to support the complete game.
         for (
             let offset = 0;
             offset < candidateCountries.length;
@@ -255,6 +252,9 @@ function resetGameState(state) {
     state.startedAt = null;
     state.endedAt = null;
 
+    state.dailyProgressLoaded = false;
+    state.dailyProgressError = null;
+
     state.status = "loading";
     state.error = null;
 }
@@ -284,6 +284,9 @@ function applyStartedGame(state, action) {
     state.startedAt = action.payload.startedAt;
     state.endedAt = null;
 
+    state.dailyProgressLoaded = action.payload.mode !== "daily";
+    state.dailyProgressError = null;
+
     state.status = "playing";
     state.error = null;
 }
@@ -294,7 +297,10 @@ const gameSlice = createSlice({
 
     reducers: {
         submitGuess: (state, action) => {
-            if (state.status !== "playing") {
+            if (
+                state.status !== "playing" ||
+                (state.mode === "daily" && !state.dailyProgressLoaded)
+            ) {
                 return;
             }
 
@@ -377,6 +383,7 @@ const gameSlice = createSlice({
         revealNeighbourOutlines: (state) => {
             if (
                 state.status !== "playing" ||
+                (state.mode === "daily" && !state.dailyProgressLoaded) ||
                 state.neighbourHintLevel !== 0
             ) {
                 return;
@@ -389,6 +396,7 @@ const gameSlice = createSlice({
         revealNeighbourNames: (state) => {
             if (
                 state.status !== "playing" ||
+                (state.mode === "daily" && !state.dailyProgressLoaded) ||
                 state.neighbourHintLevel !== 1
             ) {
                 return;
@@ -410,7 +418,6 @@ const gameSlice = createSlice({
             }
         },
 
-        // Restore a saved attempt after the daily challenge is generated.
         restoreDailyGameProgress: (state, action) => {
             const progress = action.payload;
 
@@ -451,6 +458,24 @@ const gameSlice = createSlice({
 
             state.guessError = null;
             state.guessFeedback = null;
+
+            state.dailyProgressLoaded = true;
+            state.dailyProgressError = null;
+        },
+
+        dailyProgressLoadCompleted: (state) => {
+            if (state.mode === "daily") {
+                state.dailyProgressLoaded = true;
+                state.dailyProgressError = null;
+            }
+        },
+
+        dailyProgressLoadFailed: (state, action) => {
+            if (state.mode === "daily") {
+                state.dailyProgressLoaded = false;
+                state.dailyProgressError =
+                    action.payload || "Could not load your saved Daily progress.";
+            }
         },
 
         resetGame: () => initialState
@@ -484,6 +509,8 @@ export const {
     revealNeighbourNames,
     setActiveClue,
     restoreDailyGameProgress,
+    dailyProgressLoadCompleted,
+    dailyProgressLoadFailed,
     resetGame
 } = gameSlice.actions;
 

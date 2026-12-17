@@ -1,4 +1,3 @@
-
 import {
     configureStore,
     createListenerMiddleware,
@@ -12,9 +11,12 @@ import countryReducer, {
 import gameReducer, {
     startDailyGame,
     submitGuess,
+    setActiveClue,
     revealNeighbourOutlines,
     revealNeighbourNames,
-    restoreDailyGameProgress
+    restoreDailyGameProgress,
+    dailyProgressLoadCompleted,
+    dailyProgressLoadFailed
 } from "../game/gameModel.js";
 
 import authReducer, {
@@ -39,6 +41,9 @@ import {
 } from "./userProfilePersistence.js";
 
 const persistenceListener = createListenerMiddleware();
+
+// Serialize Daily progress writes so an older write cannot finish last.
+let dailySaveQueue = Promise.resolve();
 
 // Load or clear the profile whenever authentication changes.
 persistenceListener.startListening({
@@ -108,7 +113,7 @@ persistenceListener.startListening({
     }
 });
 
-// Load saved progress when a Daily challenge starts.
+// Load the signed-in user's saved progress after generating today's challenge.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
 
@@ -117,6 +122,11 @@ persistenceListener.startListening({
         const dateKey = action.payload.dateKey;
 
         if (!user?.uid || !dateKey) {
+            listenerApi.dispatch(
+                dailyProgressLoadFailed(
+                    "You must be signed in to play Daily Mode."
+                )
+            );
             return;
         }
 
@@ -130,7 +140,7 @@ persistenceListener.startListening({
             const currentUser = currentState.auth.user;
             const currentGame = currentState.game;
 
-            // Avoid restoring data for another account or date.
+            // Do not restore progress into a different account or date.
             if (
                 currentUser?.uid !== user.uid ||
                 currentGame.mode !== "daily" ||
@@ -144,34 +154,41 @@ persistenceListener.startListening({
                     restoreDailyGameProgress(savedProgress)
                 );
             } else {
-                await saveDailyGameProgress(
-                    user,
-                    dateKey,
-                    getDailyProgress(currentGame)
-                );
+                listenerApi.dispatch(dailyProgressLoadCompleted());
             }
         } catch (error) {
-            console.error(
-                "Could not load daily game progress:",
-                error
-            );
+            const currentState = listenerApi.getState();
+
+            if (
+                currentState.auth.user?.uid === user.uid &&
+                currentState.game.mode === "daily" &&
+                currentState.game.dateKey === dateKey
+            ) {
+                console.error(
+                    "Could not load daily game progress:",
+                    error
+                );
+
+                listenerApi.dispatch(
+                    dailyProgressLoadFailed(
+                        "Could not load your saved Daily challenge. Please return home and try again."
+                    )
+                );
+            }
         }
     }
 });
 
-// Save progress after guesses or hints.
+// Save Daily progress after guesses, hints, or clue navigation.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
+        setActiveClue,
         revealNeighbourOutlines,
         revealNeighbourNames
     ),
 
     effect: async (_, listenerApi) => {
-        // Debounce rapid changes and save the latest state.
-        listenerApi.cancelActiveListeners();
-        await listenerApi.delay(250);
-
         const state = listenerApi.getState();
         const user = state.auth.user;
         const game = state.game;
@@ -180,17 +197,40 @@ persistenceListener.startListening({
             !user?.uid ||
             game.mode !== "daily" ||
             !game.dateKey ||
-            !game.startedAt
+            !game.startedAt ||
+            !game.dailyProgressLoaded
         ) {
             return;
         }
 
+        const userId = user.uid;
+        const dateKey = game.dateKey;
+        const progress = getDailyProgress(game);
+
+        // Queue writes in dispatch order and check the account again
+        // immediately before writing.
+        dailySaveQueue = dailySaveQueue
+            .catch(() => {})
+            .then(async () => {
+                const currentState = listenerApi.getState();
+
+                if (
+                    currentState.auth.user?.uid !== userId ||
+                    currentState.game.mode !== "daily" ||
+                    currentState.game.dateKey !== dateKey
+                ) {
+                    return;
+                }
+
+                await saveDailyGameProgress(
+                    user,
+                    dateKey,
+                    progress
+                );
+            });
+
         try {
-            await saveDailyGameProgress(
-                user,
-                game.dateKey,
-                getDailyProgress(game)
-            );
+            await dailySaveQueue;
         } catch (error) {
             console.error(
                 "Could not save daily game progress:",
@@ -200,7 +240,7 @@ persistenceListener.startListening({
     }
 });
 
-// Extract only the player's progress, not the generated challenge.
+// Extract only player progress, not the deterministically generated challenge.
 function getDailyProgress(game) {
     return {
         dateKey: game.dateKey,
