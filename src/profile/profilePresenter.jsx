@@ -13,7 +13,8 @@ import {
     selectProfileError,
     selectUpdatingDisplayName,
     selectDisplayNameUpdateError,
-    displayNameUpdateRequested
+    displayNameUpdateRequested,
+    displayNameUpdateErrorCleared
 } from "../app/userProfileModel.js";
 
 import ProfileView from "./profileView.jsx";
@@ -25,7 +26,8 @@ function ProfilePresenter({
     error,
     updatingDisplayName,
     displayNameUpdateError,
-    requestDisplayNameUpdate
+    requestDisplayNameUpdate,
+    clearDisplayNameUpdateError
 }) {
     const navigate = useNavigate();
 
@@ -62,11 +64,13 @@ function ProfilePresenter({
     };
 
     function handleStartEditing() {
+        clearDisplayNameUpdateError();
         setNewDisplayName(profile?.displayName ?? "");
         setIsEditingName(true);
     }
 
     function handleCancelEditing() {
+        clearDisplayNameUpdateError();
         setIsEditingName(false);
         setNewDisplayName("");
         setPendingDisplayName("");
@@ -115,7 +119,8 @@ function mapStateToProps(state) {
 }
 
 const mapDispatchToProps = {
-    requestDisplayNameUpdate: displayNameUpdateRequested
+    requestDisplayNameUpdate: displayNameUpdateRequested,
+    clearDisplayNameUpdateError: displayNameUpdateErrorCleared
 };
 
 export default connect(
