@@ -26,6 +26,11 @@ const initialState = {
     scoreBreakdown: null,
     startedAt: null,
     endedAt: null,
+
+    // Daily timer: accumulated time and the start of the active session.
+    elapsedTimeMs: 0,
+    timerStartedAt: null,
+
     dailyProgressLoaded: false,
     dailyProgressError: null,
     dailyHomeStatus: "unknown",
@@ -54,14 +59,9 @@ function getCountryNames(country) {
         .map(normalizeGuess);
 }
 
-function calculateScore(
-    wrongGuesses,
-    startedAt,
-    endedAt,
-    hintPenalty
-) {
+function calculateScore(wrongGuesses, elapsedTimeMs, hintPenalty) {
     const elapsedIntervals = Math.floor(
-        Math.max(0, endedAt - startedAt) / 10000
+        Math.max(0, elapsedTimeMs) / 10000
     );
 
     const startingScore = 1000;
@@ -86,6 +86,17 @@ function calculateScore(
         hintPenalty,
         finalScore
     };
+}
+
+function getDailyElapsedTime(state, timestamp) {
+    const currentSessionTime = state.timerStartedAt
+        ? Math.max(0, timestamp - state.timerStartedAt)
+        : 0;
+
+    return Math.max(
+        0,
+        (state.elapsedTimeMs ?? 0) + currentSessionTime
+    );
 }
 
 function shuffle(items) {
@@ -253,6 +264,9 @@ function resetGameState(state) {
     state.startedAt = null;
     state.endedAt = null;
 
+    state.elapsedTimeMs = 0;
+    state.timerStartedAt = null;
+
     state.dailyProgressLoaded = false;
     state.dailyProgressError = null;
 
@@ -284,6 +298,9 @@ function applyStartedGame(state, action) {
 
     state.startedAt = action.payload.startedAt;
     state.endedAt = null;
+
+    state.elapsedTimeMs = 0;
+    state.timerStartedAt = null;
 
     state.dailyProgressLoaded = action.payload.mode !== "daily";
     state.dailyProgressError = null;
@@ -349,12 +366,20 @@ const gameSlice = createSlice({
                 state.status = "won";
                 state.endedAt = endTime;
 
+                const elapsedTimeMs = state.mode === "daily"
+                    ? getDailyElapsedTime(state, endTime)
+                    : Math.max(0, endTime - state.startedAt);
+
+                if (state.mode === "daily") {
+                    state.elapsedTimeMs = elapsedTimeMs;
+                    state.timerStartedAt = null;
+                }
+
                 const wrongGuesses = state.guesses.length - 1;
 
                 state.scoreBreakdown = calculateScore(
                     wrongGuesses,
-                    state.startedAt,
-                    state.endedAt,
+                    elapsedTimeMs,
                     state.hintPenalty
                 );
 
@@ -365,6 +390,15 @@ const gameSlice = createSlice({
             if (state.guesses.length >= state.maxGuesses) {
                 state.status = "lost";
                 state.endedAt = endTime;
+
+                if (state.mode === "daily") {
+                    state.elapsedTimeMs = getDailyElapsedTime(
+                        state,
+                        endTime
+                    );
+                    state.timerStartedAt = null;
+                }
+
                 state.score = 0;
                 state.scoreBreakdown = null;
                 return;
@@ -418,6 +452,42 @@ const gameSlice = createSlice({
             }
         },
 
+        // Start or resume the Daily timer when the game page is active.
+        resumeDailyTimer: (state, action) => {
+            if (
+                state.mode === "daily" &&
+                state.status === "playing" &&
+                state.dailyProgressLoaded &&
+                state.timerStartedAt === null
+            ) {
+                state.timerStartedAt = Number.isFinite(action.payload)
+                    ? action.payload
+                    : Date.now();
+            }
+        },
+
+        // Accumulate the active session and pause the Daily timer.
+        pauseDailyTimer: (state, action) => {
+            if (
+                state.mode !== "daily" ||
+                state.status !== "playing" ||
+                state.timerStartedAt === null
+            ) {
+                return;
+            }
+
+            const pausedAt = Number.isFinite(action.payload)
+                ? action.payload
+                : Date.now();
+
+            state.elapsedTimeMs += Math.max(
+                0,
+                pausedAt - state.timerStartedAt
+            );
+
+            state.timerStartedAt = null;
+        },
+
         restoreDailyGameProgress: (state, action) => {
             const progress = action.payload;
 
@@ -451,6 +521,9 @@ const gameSlice = createSlice({
 
             state.startedAt = progress.startedAt ?? state.startedAt;
             state.endedAt = progress.endedAt ?? null;
+
+            state.elapsedTimeMs = progress.elapsedTimeMs ?? 0;
+            state.timerStartedAt = progress.timerStartedAt ?? null;
 
             state.status = progress.status;
             state.score = progress.score ?? 0;
@@ -528,6 +601,8 @@ export const {
     revealNeighbourOutlines,
     revealNeighbourNames,
     setActiveClue,
+    resumeDailyTimer,
+    pauseDailyTimer,
     restoreDailyGameProgress,
     dailyProgressLoadCompleted,
     dailyProgressLoadFailed,

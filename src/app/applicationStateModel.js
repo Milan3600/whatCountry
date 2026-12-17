@@ -15,6 +15,8 @@ import gameReducer, {
     setActiveClue,
     revealNeighbourOutlines,
     revealNeighbourNames,
+    resumeDailyTimer,
+    pauseDailyTimer,
     restoreDailyGameProgress,
     dailyProgressLoadCompleted,
     dailyProgressLoadFailed,
@@ -63,7 +65,11 @@ function getDailyProgress(game) {
         score: game.score,
         scoreBreakdown: game.scoreBreakdown,
         startedAt: game.startedAt,
-        endedAt: game.endedAt
+        endedAt: game.endedAt,
+
+        // Save accumulated time and the current active timer session.
+        elapsedTimeMs: game.elapsedTimeMs,
+        timerStartedAt: game.timerStartedAt
     };
 }
 
@@ -137,7 +143,7 @@ persistenceListener.startListening({
 
 // Load saved progress after generating today's deterministic challenge.
 // If no progress exists, immediately save the initial attempt so that
-// startedAt survives leaving the game before the first guess.
+// the game can be restored if the player leaves before the first guess.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
 
@@ -218,13 +224,16 @@ persistenceListener.startListening({
     }
 });
 
-// Save Daily progress after guesses, hints, or clue navigation.
+// Save Daily progress after guesses, hints, clue navigation,
+// and timer pause/resume actions.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
         setActiveClue,
         revealNeighbourOutlines,
-        revealNeighbourNames
+        revealNeighbourNames,
+        resumeDailyTimer,
+        pauseDailyTimer
     ),
 
     effect: async (_, listenerApi) => {
