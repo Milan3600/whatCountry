@@ -6,7 +6,9 @@ const initialState = {
     loading: true,
     error: null,
     savingGameResult: false,
-    saveGameError: null
+    saveGameError: null,
+    updatingDisplayName: false,
+    displayNameUpdateError: null
 };
 
 const userProfileSlice = createSlice({
@@ -26,6 +28,8 @@ const userProfileSlice = createSlice({
             state.error = null;
             state.savingGameResult = false;
             state.saveGameError = null;
+            state.updatingDisplayName = false;
+            state.displayNameUpdateError = null;
         },
 
         profileLoading: (state) => {
@@ -55,6 +59,25 @@ const userProfileSlice = createSlice({
         unlimitedGameResultSaveFailed: (state, action) => {
             state.savingGameResult = false;
             state.saveGameError = action.payload;
+        },
+
+        displayNameUpdateRequested: (state) => {
+            state.updatingDisplayName = true;
+            state.displayNameUpdateError = null;
+        },
+
+        displayNameUpdateSucceeded: (state, action) => {
+            if (state.profile) {
+                state.profile.displayName = action.payload;
+            }
+
+            state.updatingDisplayName = false;
+            state.displayNameUpdateError = null;
+        },
+
+        displayNameUpdateFailed: (state, action) => {
+            state.updatingDisplayName = false;
+            state.displayNameUpdateError = action.payload;
         }
     }
 });
@@ -66,11 +89,20 @@ export const {
     profileLoadFailed,
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
-    unlimitedGameResultSaveFailed
+    unlimitedGameResultSaveFailed,
+    displayNameUpdateRequested,
+    displayNameUpdateSucceeded,
+    displayNameUpdateFailed
 } = userProfileSlice.actions;
 
 export const selectUserProfile = (state) => state.userProfile.profile;
 export const selectProfileLoading = (state) => state.userProfile.loading;
 export const selectProfileError = (state) => state.userProfile.error;
+
+export const selectUpdatingDisplayName = (state) =>
+    state.userProfile.updatingDisplayName;
+
+export const selectDisplayNameUpdateError = (state) =>
+    state.userProfile.displayNameUpdateError;
 
 export default userProfileSlice.reducer;

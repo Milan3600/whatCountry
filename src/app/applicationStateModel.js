@@ -37,14 +37,18 @@ import userProfileReducer, {
     profileLoadFailed,
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
-    unlimitedGameResultSaveFailed
+    unlimitedGameResultSaveFailed,
+    displayNameUpdateRequested,
+    displayNameUpdateSucceeded,
+    displayNameUpdateFailed
 } from "./userProfileModel.js";
 
 import {
     loadOrCreateUserProfile,
     saveUnlimitedGameResult,
     loadDailyGameProgress,
-    saveDailyGameProgress
+    saveDailyGameProgress,
+    updateDisplayName
 } from "./userProfilePersistence.js";
 
 const persistenceListener = createListenerMiddleware();
@@ -67,8 +71,6 @@ function getDailyProgress(game) {
         scoreBreakdown: game.scoreBreakdown,
         startedAt: game.startedAt,
         endedAt: game.endedAt,
-
-        // Save accumulated time and the current active timer session.
         elapsedTimeMs: game.elapsedTimeMs,
         timerStartedAt: game.timerStartedAt
     };
@@ -92,7 +94,6 @@ persistenceListener.startListening({
 
         try {
             const profile = await loadOrCreateUserProfile(user);
-
             const currentUser = listenerApi.getState().auth.user;
 
             if (currentUser?.uid === user.uid) {
@@ -111,8 +112,6 @@ persistenceListener.startListening({
 });
 
 // Reload the profile after registration has completed.
-// This ensures Redux receives the saved display name, even if the
-// authentication listener initially loaded the profile before it was saved.
 persistenceListener.startListening({
     actionCreator: registerUser.fulfilled,
 
@@ -154,6 +153,43 @@ persistenceListener.startListening({
     }
 });
 
+// Update and reserve a user's display name through Firestore.
+persistenceListener.startListening({
+    actionCreator: displayNameUpdateRequested,
+
+    effect: async (action, listenerApi) => {
+        const user = listenerApi.getState().auth.user;
+
+        if (!user?.uid) {
+            listenerApi.dispatch(
+                displayNameUpdateFailed(
+                    "You must be signed in to change your username."
+                )
+            );
+            return;
+        }
+
+        try {
+            const savedDisplayName = await updateDisplayName(
+                user,
+                action.payload
+            );
+
+            const latestUser = listenerApi.getState().auth.user;
+
+            if (latestUser?.uid === user.uid) {
+                listenerApi.dispatch(
+                    displayNameUpdateSucceeded(savedDisplayName)
+                );
+            }
+        } catch (error) {
+            listenerApi.dispatch(
+                displayNameUpdateFailed(error.message)
+            );
+        }
+    }
+});
+
 // Save completed Unlimited game results through Redux.
 persistenceListener.startListening({
     actionCreator: unlimitedGameResultSaveRequested,
@@ -187,8 +223,7 @@ persistenceListener.startListening({
 });
 
 // Load saved progress after generating today's deterministic challenge.
-// If no progress exists, immediately save the initial attempt so that
-// the game can be restored if the player leaves before the first guess.
+// If no progress exists, immediately save the initial attempt.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
 
@@ -344,7 +379,6 @@ persistenceListener.startListening({
         }
 
         try {
-            // Wait for pending game-progress writes before checking status.
             await dailySaveQueue.catch(() => {});
 
             const progress = await loadDailyGameProgress(
