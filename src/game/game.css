@@ -761,3 +761,20 @@ button.game-home-link:hover {
     margin: 22px auto 0;
     text-align: center;
 }
+
+.daily-completion-message {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.daily-completion-message h2 {
+    margin-bottom: 0.5rem;
+}
+
+.daily-countdown {
+    margin-top: 0.5rem;
+    font-size: 1.75rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+}

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import "./game.css";
 
@@ -46,6 +45,10 @@ function formatElapsedTime(totalSeconds) {
 
 export default function GameView({
     pageStatus,
+    loadingMessage,
+    mode,
+    dailyProgressError,
+    dailyCountdown,
     status,
     error,
     guessError,
@@ -76,6 +79,7 @@ export default function GameView({
     const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
 
     const formattedTime = formatElapsedTime(elapsedTime);
+    const isDaily = mode === "daily";
 
     // Country-data and game-loading screens.
     if (
@@ -84,7 +88,7 @@ export default function GameView({
     ) {
         const message = pageStatus === "countries-loading"
             ? "Loading countries..."
-            : "Starting your game...";
+            : loadingMessage || "Starting your game...";
 
         return (
             <main className="game-page game-status-page">
@@ -111,18 +115,53 @@ export default function GameView({
                     <h1>What Country?</h1>
                     <p>Could not load countries.</p>
                     <p>Please refresh the page and try again.</p>
+
+                    <button
+                        type="button"
+                        className="game-primary-button"
+                        onClick={onBackHome}
+                    >
+                        Back to Home
+                    </button>
                 </div>
             </main>
         );
     }
 
-    // Daily mode is not implemented yet.
+    // Daily progress could not be restored.
+    if (pageStatus === "daily-progress-failed") {
+        return (
+            <main className="game-page game-status-page">
+                <div className="game-message-card">
+                    <h1>Daily challenge unavailable</h1>
+                    <p>
+                        {dailyProgressError ||
+                            "Could not load your saved Daily challenge."}
+                    </p>
+                    <p>
+                        Your saved attempt has not been replaced.
+                        Please try again later.
+                    </p>
+
+                    <button
+                        type="button"
+                        className="game-primary-button"
+                        onClick={onBackHome}
+                    >
+                        Back to Home
+                    </button>
+                </div>
+            </main>
+        );
+    }
+
+    // Unsupported game mode.
     if (pageStatus === "daily-unavailable") {
         return (
             <main className="game-page game-status-page">
                 <div className="game-message-card">
-                    <h1>Daily mode</h1>
-                    <p>Daily mode is not implemented yet.</p>
+                    <h1>Game mode unavailable</h1>
+                    <p>This game mode is not available.</p>
 
                     <button
                         type="button"
@@ -151,6 +190,14 @@ export default function GameView({
                     >
                         Try again
                     </button>
+
+                    <button
+                        type="button"
+                        className="game-home-link"
+                        onClick={onBackHome}
+                    >
+                        Back to Home
+                    </button>
                 </div>
             </main>
         );
@@ -162,9 +209,11 @@ export default function GameView({
             <main className="game-page">
                 <div className="game-result-card">
                     <p className="game-eyebrow">
-                        {status === "won"
-                            ? "Congratulations!"
-                            : "Better luck next time"}
+                        {isDaily
+                            ? "DAILY CHALLENGE COMPLETED"
+                            : status === "won"
+                                ? "Congratulations!"
+                                : "Better luck next time"}
                     </p>
 
                     <h1>
@@ -280,13 +329,25 @@ export default function GameView({
                         Time played: <strong>{formattedTime}</strong>
                     </p>
 
-                    <button
-                        type="button"
-                        className="game-primary-button"
-                        onClick={onPlayAgain}
-                    >
-                        Play again
-                    </button>
+                    {isDaily && (
+                        <section className="daily-completion-message">
+                            <h2>Come back tomorrow!</h2>
+                            <p>Your next Daily challenge starts in:</p>
+                            <p className="daily-countdown">
+                                <strong>{dailyCountdown}</strong>
+                            </p>
+                        </section>
+                    )}
+
+                    {!isDaily && (
+                        <button
+                            type="button"
+                            className="game-primary-button"
+                            onClick={onPlayAgain}
+                        >
+                            Play again
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -334,7 +395,8 @@ export default function GameView({
                     </button>
 
                     <p className="game-eyebrow">
-                        UNLIMITED MODE · TIME {formattedTime}
+                        {isDaily ? "DAILY CHALLENGE" : "UNLIMITED MODE"}
+                        {" "}· TIME {formattedTime}
                     </p>
 
                     <h1>What Country?</h1>

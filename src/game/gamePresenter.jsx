@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from "react";
 import { connect } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,6 +6,7 @@ import GameView from "./gameView.jsx";
 
 import {
     startUnlimitedGame,
+    startDailyGame,
     submitGuess,
     setActiveClue,
     selectCurrentClue,
@@ -41,6 +41,35 @@ function normalizeText(value) {
         .toLowerCase();
 }
 
+function getUTCDateKey(timestamp = Date.now()) {
+    return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+function formatDailyCountdown(timestamp) {
+    const date = new Date(timestamp);
+
+    const nextMidnight = Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate() + 1
+    );
+
+    const remainingSeconds = Math.max(
+        0,
+        Math.ceil((nextMidnight - timestamp) / 1000)
+    );
+
+    const hours = Math.floor(remainingSeconds / 3600);
+    const minutes = Math.floor((remainingSeconds % 3600) / 60);
+    const seconds = remainingSeconds % 60;
+
+    return [
+        String(hours).padStart(2, "0"),
+        String(minutes).padStart(2, "0"),
+        String(seconds).padStart(2, "0")
+    ].join(":");
+}
+
 function GamePresenter({
     countries,
     eligibleCountries,
@@ -52,7 +81,8 @@ function GamePresenter({
     guesses,
     score,
     user,
-    startGame,
+    startUnlimited,
+    startDaily,
     submitGuessAction,
     changeActiveClue,
     revealOutlines,
@@ -67,14 +97,23 @@ function GamePresenter({
     const [now, setNow] = useState(Date.now());
 
     const savedGameRef = useRef(null);
+    const dailyStartKeyRef = useRef(null);
+    const midnightTransitionRef = useRef(null);
 
-    // Start a fresh unlimited game whenever the user enters this route.
+    // Daily Mode requires a signed-in user.
+    useEffect(() => {
+        if (mode === "daily" && user === null) {
+            navigate("/login", { replace: true });
+        }
+    }, [mode, user, navigate]);
+
+    // Start a new Unlimited game when entering Unlimited Mode.
     useEffect(() => {
         if (
             mode === "unlimited" &&
             countriesStatus === "succeeded"
         ) {
-            startGame({
+            startUnlimited({
                 countries: eligibleCountries,
                 allCountries: countries
             });
@@ -84,11 +123,87 @@ function GamePresenter({
         countriesStatus,
         eligibleCountries,
         countries,
-        startGame
+        startUnlimited
     ]);
 
-    // Update the timer while the game is active.
+    // Start today's Daily challenge once authentication and country data
+    // are available. The thunk prevents duplicate starts while loading.
     useEffect(() => {
+        if (mode !== "daily") {
+            dailyStartKeyRef.current = null;
+            return;
+        }
+
+        if (
+            !user?.uid ||
+            countriesStatus !== "succeeded" ||
+            game.status === "loading"
+        ) {
+            return;
+        }
+
+        const dateKey = getUTCDateKey();
+        const requestKey = `${user.uid}:${dateKey}`;
+
+        if (dailyStartKeyRef.current === requestKey) {
+            return;
+        }
+
+        dailyStartKeyRef.current = requestKey;
+
+        setCurrentGuess("");
+        setShowSuggestions(true);
+
+        startDaily({
+            countries: eligibleCountries,
+            allCountries: countries
+        });
+    }, [
+        mode,
+        user,
+        countriesStatus,
+        countries,
+        eligibleCountries,
+        game.status,
+        startDaily
+    ]);
+
+    // Update the visible timer. Daily Mode also checks for UTC midnight,
+    // including when the player leaves the game open overnight.
+    useEffect(() => {
+        if (mode === "daily") {
+            const intervalId = setInterval(() => {
+                const timestamp = Date.now();
+                setNow(timestamp);
+
+                const currentDateKey = getUTCDateKey(timestamp);
+
+                if (
+                    user?.uid &&
+                    countriesStatus === "succeeded" &&
+                    game.mode === "daily" &&
+                    game.dateKey &&
+                    currentDateKey !== game.dateKey &&
+                    midnightTransitionRef.current !== currentDateKey &&
+                    game.status !== "loading"
+                ) {
+                    midnightTransitionRef.current = currentDateKey;
+                    dailyStartKeyRef.current =
+                        `${user.uid}:${currentDateKey}`;
+
+                    setCurrentGuess("");
+                    setShowSuggestions(true);
+
+                    startDaily({
+                        countries: eligibleCountries,
+                        allCountries: countries
+                    });
+                }
+            }, 1000);
+
+            return () => clearInterval(intervalId);
+        }
+
         if (game.status !== "playing" || !game.startedAt) {
             return;
         }
@@ -100,9 +215,20 @@ function GamePresenter({
         }, 1000);
 
         return () => clearInterval(intervalId);
-    }, [game.status, game.startedAt]);
+    }, [
+        mode,
+        user,
+        countriesStatus,
+        game.mode,
+        game.dateKey,
+        game.status,
+        game.startedAt,
+        countries,
+        eligibleCountries,
+        startDaily
+    ]);
 
-    // Save each completed game only once.
+    // Save each completed Unlimited game only once.
     useEffect(() => {
         if (
             mode !== "unlimited" ||
@@ -138,7 +264,19 @@ function GamePresenter({
             mode === "unlimited" &&
             countriesStatus === "succeeded"
         ) {
-            startGame({
+            startUnlimited({
+                countries: eligibleCountries,
+                allCountries: countries
+            });
+        } else if (
+            mode === "daily" &&
+            user?.uid &&
+            countriesStatus === "succeeded" &&
+            game.status === "failed"
+        ) {
+            dailyStartKeyRef.current = null;
+
+            startDaily({
                 countries: eligibleCountries,
                 allCountries: countries
             });
@@ -153,7 +291,10 @@ function GamePresenter({
     function handleSubmitGuess(event) {
         event.preventDefault();
 
-        if (!currentGuess.trim()) {
+        if (
+            !currentGuess.trim() ||
+            (mode === "daily" && !game.dailyProgressLoaded)
+        ) {
             return;
         }
 
@@ -203,6 +344,8 @@ function GamePresenter({
         )
         : 0;
 
+    const dailyCountdown = formatDailyCountdown(now);
+
     // Prepare silhouette URLs before passing clue data to the View.
     const displayedClue = clue
         ? {
@@ -220,8 +363,8 @@ function GamePresenter({
         }
         : null;
 
-    // Determine which page state the View should display.
     let pageStatus = "ready";
+    let loadingMessage = "Starting your game...";
 
     if (
         countriesStatus === "loading" ||
@@ -230,18 +373,42 @@ function GamePresenter({
         pageStatus = "countries-loading";
     } else if (countriesStatus === "failed") {
         pageStatus = "countries-failed";
-    } else if (mode !== "unlimited") {
+    } else if (mode === "daily" && user === undefined) {
+        pageStatus = "game-loading";
+        loadingMessage = "Checking your account...";
+    } else if (mode === "daily" && user === null) {
+        pageStatus = "game-loading";
+        loadingMessage = "Redirecting to sign in...";
+    } else if (mode !== "daily" && mode !== "unlimited") {
         pageStatus = "daily-unavailable";
     } else if (
         game.status === "idle" ||
         game.status === "loading"
     ) {
         pageStatus = "game-loading";
+        loadingMessage = mode === "daily"
+            ? "Preparing today's challenge..."
+            : "Starting your game...";
+    } else if (
+        mode === "daily" &&
+        game.dailyProgressError
+    ) {
+        pageStatus = "daily-progress-failed";
+    } else if (
+        mode === "daily" &&
+        !game.dailyProgressLoaded
+    ) {
+        pageStatus = "game-loading";
+        loadingMessage = "Restoring your saved Daily challenge...";
     }
 
     return (
         <GameView
             pageStatus={pageStatus}
+            loadingMessage={loadingMessage}
+            mode={mode}
+            dailyProgressError={game.dailyProgressError}
+            dailyCountdown={dailyCountdown}
             status={status}
             error={game.error}
             guessError={game.guessError}
@@ -289,8 +456,11 @@ function mapStateToProps(state) {
 
 function mapDispatchToProps(dispatch) {
     return {
-        startGame: (payload) =>
+        startUnlimited: (payload) =>
             dispatch(startUnlimitedGame(payload)),
+
+        startDaily: (payload) =>
+            dispatch(startDailyGame(payload)),
 
         submitGuessAction: (payload) =>
             dispatch(submitGuess(payload)),
