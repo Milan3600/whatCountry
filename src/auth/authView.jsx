@@ -1,11 +1,14 @@
+
 import "./auth.css";
 
 export default function AuthView({
     isRegistering,
+    displayName,
     email,
     password,
     error,
     loading,
+    onDisplayNameChange,
     onEmailChange,
     onPasswordChange,
     onSubmit,
@@ -30,6 +33,29 @@ export default function AuthView({
                 </p>
 
                 <form onSubmit={onSubmit}>
+                    {isRegistering && (
+                        <>
+                            <label htmlFor="displayName">
+                                Display name
+                            </label>
+
+                            <input
+                                id="displayName"
+                                type="text"
+                                value={displayName}
+                                onChange={(event) =>
+                                    onDisplayNameChange(event.target.value)
+                                }
+                                required
+                                minLength={3}
+                                maxLength={20}
+                                pattern="[a-zA-Z0-9_]+"
+                                title="Use 3–20 letters, numbers or underscores."
+                                autoComplete="nickname"
+                            />
+                        </>
+                    )}
+
                     <label htmlFor="email">Email</label>
 
                     <input

@@ -23,6 +23,7 @@ function AuthPresenter({
     const navigate = useNavigate();
 
     const [isRegistering, setIsRegistering] = useState(false);
+    const [displayName, setDisplayName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
@@ -35,7 +36,10 @@ function AuthPresenter({
         };
 
         const result = isRegistering
-            ? await register(credentials)
+            ? await register({
+                ...credentials,
+                displayName: displayName.trim()
+            })
             : await login(credentials);
 
         if (result.meta.requestStatus === "fulfilled") {
@@ -47,7 +51,13 @@ function AuthPresenter({
     function toggleMode() {
         clearError();
         setIsRegistering((current) => !current);
+        setDisplayName("");
         setPassword("");
+    }
+
+    function handleDisplayNameChange(value) {
+        setDisplayName(value);
+        clearError();
     }
 
     function handleEmailChange(value) {
@@ -63,10 +73,12 @@ function AuthPresenter({
     return (
         <AuthView
             isRegistering={isRegistering}
+            displayName={displayName}
             email={email}
             password={password}
             error={error}
             loading={loading}
+            onDisplayNameChange={handleDisplayNameChange}
             onEmailChange={handleEmailChange}
             onPasswordChange={handlePasswordChange}
             onSubmit={handleSubmit}
