@@ -35,9 +35,15 @@ import userProfileReducer, {
     profileLoaded,
     profileCleared,
     profileLoadFailed,
+
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
     unlimitedGameResultSaveFailed,
+
+    dailyGameResultSaveRequested,
+    dailyGameResultSaveSucceeded,
+    dailyGameResultSaveFailed,
+
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
     displayNameUpdateFailed
@@ -48,6 +54,7 @@ import {
     saveUnlimitedGameResult,
     loadDailyGameProgress,
     saveDailyGameProgress,
+    recordDailyGameResult,
     updateDisplayName
 } from "./userProfilePersistence.js";
 
@@ -213,11 +220,83 @@ persistenceListener.startListening({
                 );
             }
         } catch (error) {
-            console.error("Could not save game result:", error);
+            console.error(
+                "Could not save game result:",
+                error
+            );
 
             listenerApi.dispatch(
                 unlimitedGameResultSaveFailed(error.message)
             );
+        }
+    }
+});
+
+// Record a completed Daily challenge exactly once.
+// Also retry when a previously completed challenge is restored.
+persistenceListener.startListening({
+    matcher: isAnyOf(
+        submitGuess,
+        restoreDailyGameProgress
+    ),
+
+    effect: async (_, listenerApi) => {
+        // Read the original state before any asynchronous work.
+        const previousState = listenerApi.getOriginalState();
+        const currentState = listenerApi.getState();
+
+        const previousGame = previousState.game;
+        const game = currentState.game;
+        const user = currentState.auth.user;
+
+        // Only handle a transition from playing to a completed Daily game.
+        if (
+            !user?.uid ||
+            previousGame.mode !== "daily" ||
+            previousGame.status !== "playing" ||
+            game.mode !== "daily" ||
+            !game.dateKey ||
+            !game.dailyProgressLoaded ||
+            !["won", "lost"].includes(game.status)
+        ) {
+            return;
+        }
+
+        const userId = user.uid;
+        const dateKey = game.dateKey;
+
+        listenerApi.dispatch(dailyGameResultSaveRequested());
+
+        try {
+            const updatedStats = await recordDailyGameResult(
+                user,
+                dateKey,
+                {
+                    status: game.status,
+                    score: game.score
+                }
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (latestState.auth.user?.uid === userId) {
+                listenerApi.dispatch(
+                    dailyGameResultSaveSucceeded(updatedStats)
+                );
+            }
+        } catch (error) {
+            console.error(
+                "Could not save Daily game statistics:",
+                error
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (latestState.auth.user?.uid === userId) {
+                listenerApi.dispatch(
+                    dailyGameResultSaveFailed(error.message)
+                );
+            }
         }
     }
 });
