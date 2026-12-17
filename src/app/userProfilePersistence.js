@@ -106,3 +106,54 @@ export async function saveUnlimitedGameResult(user, gameResult) {
 
     return updatedStats;
 }
+
+// Load a user's progress for a particular UTC daily challenge.
+export async function loadDailyGameProgress(user, dateKey) {
+    if (!user?.uid || !dateKey) {
+        return null;
+    }
+
+    const dailyGameRef = doc(
+        db,
+        "users",
+        user.uid,
+        "dailyGames",
+        dateKey
+    );
+
+    const snapshot = await getDoc(dailyGameRef);
+
+    if (!snapshot.exists()) {
+        return null;
+    }
+
+    return makeSerializable(snapshot.data());
+}
+
+// Save a user's progress for a particular UTC daily challenge.
+export async function saveDailyGameProgress(
+    user,
+    dateKey,
+    progress
+) {
+    if (!user?.uid || !dateKey || !progress) {
+        return;
+    }
+
+    const dailyGameRef = doc(
+        db,
+        "users",
+        user.uid,
+        "dailyGames",
+        dateKey
+    );
+
+    await setDoc(
+        dailyGameRef,
+        {
+            ...progress,
+            updatedAt: serverTimestamp()
+        },
+        { merge: true }
+    );
+}
