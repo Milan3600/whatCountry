@@ -10,10 +10,17 @@ import {
 import { db } from "./firebaseConfig.js";
 
 const INITIAL_STATS = {
+    // Unlimited statistics
     unlimitedGamesPlayed: 0,
     unlimitedGamesWon: 0,
     totalScore: 0,
-    bestScore: 0
+    bestScore: 0,
+
+    // Daily statistics
+    dailyGamesPlayed: 0,
+    dailyGamesWon: 0,
+    dailyTotalScore: 0,
+    dailyBestScore: 0
 };
 
 const MIN_DISPLAY_NAME_LENGTH = 3;
@@ -39,6 +46,14 @@ function makeSerializable(value) {
     }
 
     return value;
+}
+
+// Ensure existing profiles contain all statistics fields.
+function mergeStats(existingStats = {}) {
+    return {
+        ...INITIAL_STATS,
+        ...existingStats
+    };
 }
 
 // Validate and normalize a display name.
@@ -111,9 +126,7 @@ export async function releaseDisplayName(displayName, userId) {
         return;
     }
 
-    const {
-        normalizedName
-    } = normalizeDisplayName(displayName);
+    const { normalizedName } = normalizeDisplayName(displayName);
 
     const usernameRef = doc(db, "usernames", normalizedName);
 
@@ -139,7 +152,22 @@ export async function loadOrCreateUserProfile(user) {
     const snapshot = await getDoc(userRef);
 
     if (snapshot.exists()) {
-        return makeSerializable(snapshot.data());
+        const existingProfile = snapshot.data();
+        const updatedStats = mergeStats(existingProfile.stats);
+
+        // Add missing statistics fields without losing existing values.
+        await setDoc(
+            userRef,
+            {
+                stats: updatedStats
+            },
+            { merge: true }
+        );
+
+        return makeSerializable({
+            ...existingProfile,
+            stats: updatedStats
+        });
     }
 
     const profile = {
@@ -170,23 +198,25 @@ export async function saveUnlimitedGameResult(user, gameResult) {
         ? snapshot.data()
         : {};
 
-    const currentStats = existingProfile.stats ?? INITIAL_STATS;
+    const currentStats = mergeStats(existingProfile.stats);
 
     const score = gameResult.score ?? 0;
     const won = gameResult.status === "won";
 
     const updatedStats = {
+        ...currentStats,
+
         unlimitedGamesPlayed:
-            (currentStats.unlimitedGamesPlayed ?? 0) + 1,
+            currentStats.unlimitedGamesPlayed + 1,
 
         unlimitedGamesWon:
-            (currentStats.unlimitedGamesWon ?? 0) + (won ? 1 : 0),
+            currentStats.unlimitedGamesWon + (won ? 1 : 0),
 
         totalScore:
-            (currentStats.totalScore ?? 0) + score,
+            currentStats.totalScore + score,
 
         bestScore: Math.max(
-            currentStats.bestScore ?? 0,
+            currentStats.bestScore,
             score
         )
     };
@@ -254,10 +284,112 @@ export async function saveDailyGameProgress(
     );
 }
 
+// Record a completed Daily challenge exactly once.
+// The profile update and statsRecorded marker are written atomically.
+export async function recordDailyGameResult(
+    user,
+    dateKey,
+    result
+) {
+    if (!user?.uid) {
+        throw new Error(
+            "You must be signed in to save Daily statistics."
+        );
+    }
+
+    if (!dateKey || !result) {
+        throw new Error("Missing Daily challenge result.");
+    }
+
+    if (!["won", "lost"].includes(result.status)) {
+        throw new Error(
+            "Only completed Daily challenges can be recorded."
+        );
+    }
+
+    const score = Number(result.score);
+
+    if (!Number.isFinite(score) || score < 0) {
+        throw new Error("The Daily challenge score is invalid.");
+    }
+
+    const userRef = doc(db, "users", user.uid);
+
+    const dailyGameRef = doc(
+        db,
+        "users",
+        user.uid,
+        "dailyGames",
+        dateKey
+    );
+
+    return runTransaction(db, async (transaction) => {
+        const userSnapshot = await transaction.get(userRef);
+        const dailyGameSnapshot = await transaction.get(dailyGameRef);
+
+        if (!userSnapshot.exists()) {
+            throw new Error("Your user profile could not be found.");
+        }
+
+        if (!dailyGameSnapshot.exists()) {
+            throw new Error(
+                "Your saved Daily challenge could not be found."
+            );
+        }
+
+        const dailyGame = dailyGameSnapshot.data();
+
+        const currentStats = mergeStats(
+            userSnapshot.data().stats
+        );
+
+        // Do not count the same challenge twice.
+        if (dailyGame.statsRecorded === true) {
+            return currentStats;
+        }
+
+        const won = result.status === "won";
+
+        const updatedStats = {
+            ...currentStats,
+
+            dailyGamesPlayed:
+                currentStats.dailyGamesPlayed + 1,
+
+            dailyGamesWon:
+                currentStats.dailyGamesWon + (won ? 1 : 0),
+
+            dailyTotalScore:
+                currentStats.dailyTotalScore + score,
+
+            dailyBestScore: Math.max(
+                currentStats.dailyBestScore,
+                score
+            )
+        };
+
+        // Update the user's statistics.
+        transaction.update(userRef, {
+            stats: updatedStats,
+            updatedAt: serverTimestamp()
+        });
+
+        // Mark this challenge as recorded.
+        transaction.update(dailyGameRef, {
+            statsRecorded: true,
+            statsRecordedAt: serverTimestamp()
+        });
+
+        return updatedStats;
+    });
+}
+
 // Change a user's display name and reserve the new name atomically.
 export async function updateDisplayName(user, newDisplayName) {
     if (!user?.uid) {
-        throw new Error("You must be signed in to change your display name.");
+        throw new Error(
+            "You must be signed in to change your display name."
+        );
     }
 
     const {
@@ -276,8 +408,15 @@ export async function updateDisplayName(user, newDisplayName) {
 
         const currentDisplayName = userSnapshot.data().displayName;
 
-        const newUsernameRef = doc(db, "usernames", normalizedName);
-        const newUsernameSnapshot = await transaction.get(newUsernameRef);
+        const newUsernameRef = doc(
+            db,
+            "usernames",
+            normalizedName
+        );
+
+        const newUsernameSnapshot = await transaction.get(
+            newUsernameRef
+        );
 
         if (
             newUsernameSnapshot.exists() &&
@@ -286,13 +425,12 @@ export async function updateDisplayName(user, newDisplayName) {
             throw new Error("That display name is already taken.");
         }
 
-        let oldUsernameRef = null;
-
         if (currentDisplayName) {
-            const oldNormalizedName = currentDisplayName.trim().toLowerCase();
+            const oldNormalizedName =
+                currentDisplayName.trim().toLowerCase();
 
             if (oldNormalizedName !== normalizedName) {
-                oldUsernameRef = doc(
+                const oldUsernameRef = doc(
                     db,
                     "usernames",
                     oldNormalizedName
