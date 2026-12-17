@@ -144,7 +144,7 @@ export const startUnlimitedGame = createAsyncThunk(
     }
 );
 
-// Daily Mode: select the same country and clues for a given UTC date.
+// Daily Mode: choose the same country and clues for a given UTC date.
 export const startDailyGame = createAsyncThunk(
     "game/startDailyGame",
 
@@ -155,10 +155,9 @@ export const startDailyGame = createAsyncThunk(
             );
         }
 
-        // Use the UTC date, not the player's local date.
         const dateKey = new Date().toISOString().slice(0, 10);
 
-        // Sort by country code so every player uses the same ordering.
+        // Sort countries to ensure a consistent selection order.
         const candidateCountries = countries
             .filter(isValidCountry)
             .slice()
@@ -174,7 +173,7 @@ export const startDailyGame = createAsyncThunk(
             );
         }
 
-        // Select a deterministic starting position for this date.
+        // Generate a deterministic starting index for this date.
         const countryRandom = createSeededRandom(
             `what-country-daily-country:${dateKey}`
         );
@@ -187,15 +186,18 @@ export const startDailyGame = createAsyncThunk(
             ? allCountries
             : countries;
 
-        // If a country cannot provide five clues, try the next
-        // country in the same deterministic order.
-        for (let offset = 0; offset < candidateCountries.length; offset++) {
+        // Try countries in a deterministic order until one has
+        // enough clues to support the complete game.
+        for (
+            let offset = 0;
+            offset < candidateCountries.length;
+            offset++
+        ) {
             const index =
                 (startingIndex + offset) % candidateCountries.length;
 
             const country = candidateCountries[index];
 
-            // Use a separate seed for each country's clue generation.
             const clueRandom = createSeededRandom(
                 `what-country-daily-clues:${dateKey}:${country.code}`
             );
@@ -408,6 +410,49 @@ const gameSlice = createSlice({
             }
         },
 
+        // Restore a saved attempt after the daily challenge is generated.
+        restoreDailyGameProgress: (state, action) => {
+            const progress = action.payload;
+
+            if (
+                state.mode !== "daily" ||
+                !progress ||
+                progress.dateKey !== state.dateKey ||
+                !["playing", "won", "lost"].includes(progress.status)
+            ) {
+                return;
+            }
+
+            state.guesses = progress.guesses ?? [];
+            state.guessedCountryCodes =
+                progress.guessedCountryCodes ?? [];
+
+            state.revealedClueCount = Math.min(
+                progress.revealedClueCount ?? 1,
+                state.clues.length
+            );
+
+            state.activeClueIndex = Math.min(
+                progress.activeClueIndex ?? 0,
+                Math.max(0, state.revealedClueCount - 1)
+            );
+
+            state.neighbourHintLevel =
+                progress.neighbourHintLevel ?? 0;
+
+            state.hintPenalty = progress.hintPenalty ?? 0;
+
+            state.startedAt = progress.startedAt ?? state.startedAt;
+            state.endedAt = progress.endedAt ?? null;
+
+            state.status = progress.status;
+            state.score = progress.score ?? 0;
+            state.scoreBreakdown = progress.scoreBreakdown ?? null;
+
+            state.guessError = null;
+            state.guessFeedback = null;
+        },
+
         resetGame: () => initialState
     },
 
@@ -438,6 +483,7 @@ export const {
     revealNeighbourOutlines,
     revealNeighbourNames,
     setActiveClue,
+    restoreDailyGameProgress,
     resetGame
 } = gameSlice.actions;
 
