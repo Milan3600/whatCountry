@@ -100,11 +100,47 @@ const CURRENCY_NAMES = {
     XCD: "Eastern Caribbean dollar"
 };
 
-function shuffle(items) {
+// Creates a repeatable random-number generator from a seed.
+export function createSeededRandom(seed) {
+    const seedText = String(seed);
+
+    // Convert the seed string into a 32-bit number.
+    let hash = 2166136261;
+
+    for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    // Mulberry32 pseudorandom number generator.
+    return function random() {
+        hash += 0x6D2B79F5;
+
+        let value = hash;
+
+        value = Math.imul(
+            value ^ (value >>> 15),
+            value | 1
+        );
+
+        value ^= value + Math.imul(
+            value ^ (value >>> 7),
+            value | 61
+        );
+
+        return (
+            ((value ^ (value >>> 14)) >>> 0) /
+            4294967296
+        );
+    };
+}
+
+function shuffle(items, random) {
     const result = [...items];
 
     for (let i = result.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(random() * (i + 1));
+
         [result[i], result[j]] = [result[j], result[i]];
     }
 
@@ -125,7 +161,11 @@ function createClue(id, difficulty, text, type, extra = {}) {
     };
 }
 
-export function generateClues(country, countries) {
+export function generateClues(
+    country,
+    countries,
+    random = Math.random
+) {
     const difficult = [];
     const medium = [];
     const easy = [];
@@ -251,9 +291,9 @@ export function generateClues(country, countries) {
 
     // SELECT THE FIRST FOUR CLUES
 
-    const selectedDifficult = shuffle(difficult).slice(0, 2);
-    const selectedMedium = shuffle(medium).slice(0, 1);
-    const selectedEasy = shuffle(easy).slice(0, 1);
+    const selectedDifficult = shuffle(difficult, random).slice(0, 2);
+    const selectedMedium = shuffle(medium, random).slice(0, 1);
+    const selectedEasy = shuffle(easy, random).slice(0, 1);
 
     const selected = [
         ...selectedDifficult,
@@ -261,11 +301,14 @@ export function generateClues(country, countries) {
         ...selectedEasy
     ];
 
-    const remaining = shuffle([
-        ...difficult.filter((clue) => !selected.includes(clue)),
-        ...medium.filter((clue) => !selected.includes(clue)),
-        ...easy.filter((clue) => !selected.includes(clue))
-    ]);
+    const remaining = shuffle(
+        [
+            ...difficult.filter((clue) => !selected.includes(clue)),
+            ...medium.filter((clue) => !selected.includes(clue)),
+            ...easy.filter((clue) => !selected.includes(clue))
+        ],
+        random
+    );
 
     for (const candidate of remaining) {
         if (selected.length >= 4) {
@@ -275,17 +318,17 @@ export function generateClues(country, countries) {
         selected.push(candidate);
     }
 
-    const ordinaryClues = shuffle(selected);
+    const ordinaryClues = shuffle(selected, random);
 
     // FLAG CLUE: 25% CHANCE OF REPLACING ONE ORDINARY CLUE
 
     if (
         country.flagImage &&
         ordinaryClues.length > 0 &&
-        Math.random() < 0.25
+        random() < 0.25
     ) {
         const replacementIndex = Math.floor(
-            Math.random() * ordinaryClues.length
+            random() * ordinaryClues.length
         );
 
         ordinaryClues[replacementIndex] = createClue(

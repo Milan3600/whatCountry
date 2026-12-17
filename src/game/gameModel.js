@@ -1,9 +1,14 @@
 
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { generateClues } from "./clueGeneratorModel.js";
+
+import {
+    generateClues,
+    createSeededRandom
+} from "./clueGeneratorModel.js";
 
 const initialState = {
     mode: null,
+    dateKey: null,
     mysteryCountry: null,
     clues: [],
     eligibleCountries: [],
@@ -88,6 +93,15 @@ function shuffle(items) {
     return result;
 }
 
+function isValidCountry(country) {
+    return Boolean(country?.code && country?.name);
+}
+
+function canStartGame(getState) {
+    return getState().game.status !== "loading";
+}
+
+// Unlimited Mode: choose a random country and random clues.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
 
@@ -98,10 +112,7 @@ export const startUnlimitedGame = createAsyncThunk(
             );
         }
 
-        const candidateCountries = countries.filter(
-            (country) => country?.code && country?.name
-        );
-
+        const candidateCountries = countries.filter(isValidCountry);
         const randomizedCountries = shuffle(candidateCountries);
 
         const clueCountries = Array.isArray(allCountries)
@@ -113,6 +124,8 @@ export const startUnlimitedGame = createAsyncThunk(
 
             if (clues.length >= 5) {
                 return {
+                    mode: "unlimited",
+                    dateKey: null,
                     mysteryCountry: country,
                     clues,
                     eligibleCountries: countries,
@@ -127,15 +140,151 @@ export const startUnlimitedGame = createAsyncThunk(
     },
 
     {
-        condition: (_, { getState }) => {
-            const gameStatus = getState().game.status;
-
-            // Prevent duplicate requests while a game is starting.
-            // A new game is allowed even if the previous one was playing.
-            return gameStatus !== "loading";
-        }
+        condition: (_, { getState }) => canStartGame(getState)
     }
 );
+
+// Daily Mode: select the same country and clues for a given UTC date.
+export const startDailyGame = createAsyncThunk(
+    "game/startDailyGame",
+
+    async ({ countries, allCountries }, { rejectWithValue }) => {
+        if (!Array.isArray(countries) || countries.length === 0) {
+            return rejectWithValue(
+                "No eligible countries are available."
+            );
+        }
+
+        // Use the UTC date, not the player's local date.
+        const dateKey = new Date().toISOString().slice(0, 10);
+
+        // Sort by country code so every player uses the same ordering.
+        const candidateCountries = countries
+            .filter(isValidCountry)
+            .slice()
+            .sort((a, b) => {
+                if (a.code < b.code) return -1;
+                if (a.code > b.code) return 1;
+                return 0;
+            });
+
+        if (candidateCountries.length === 0) {
+            return rejectWithValue(
+                "No eligible countries are available."
+            );
+        }
+
+        // Select a deterministic starting position for this date.
+        const countryRandom = createSeededRandom(
+            `what-country-daily-country:${dateKey}`
+        );
+
+        const startingIndex = Math.floor(
+            countryRandom() * candidateCountries.length
+        );
+
+        const clueCountries = Array.isArray(allCountries)
+            ? allCountries
+            : countries;
+
+        // If a country cannot provide five clues, try the next
+        // country in the same deterministic order.
+        for (let offset = 0; offset < candidateCountries.length; offset++) {
+            const index =
+                (startingIndex + offset) % candidateCountries.length;
+
+            const country = candidateCountries[index];
+
+            // Use a separate seed for each country's clue generation.
+            const clueRandom = createSeededRandom(
+                `what-country-daily-clues:${dateKey}:${country.code}`
+            );
+
+            const clues = generateClues(
+                country,
+                clueCountries,
+                clueRandom
+            );
+
+            if (clues.length >= 5) {
+                return {
+                    mode: "daily",
+                    dateKey,
+                    mysteryCountry: country,
+                    clues,
+                    eligibleCountries: countries,
+                    startedAt: Date.now()
+                };
+            }
+        }
+
+        return rejectWithValue(
+            "No eligible countries with enough clues are available."
+        );
+    },
+
+    {
+        condition: (_, { getState }) => canStartGame(getState)
+    }
+);
+
+function resetGameState(state) {
+    state.mode = null;
+    state.dateKey = null;
+    state.mysteryCountry = null;
+    state.clues = [];
+    state.eligibleCountries = [];
+
+    state.revealedClueCount = 0;
+    state.activeClueIndex = 0;
+
+    state.guesses = [];
+    state.guessedCountryCodes = [];
+    state.guessError = null;
+    state.guessFeedback = null;
+
+    state.neighbourHintLevel = 0;
+    state.hintPenalty = 0;
+
+    state.maxGuesses = 5;
+    state.score = 0;
+    state.scoreBreakdown = null;
+
+    state.startedAt = null;
+    state.endedAt = null;
+
+    state.status = "loading";
+    state.error = null;
+}
+
+function applyStartedGame(state, action) {
+    state.mode = action.payload.mode;
+    state.dateKey = action.payload.dateKey;
+    state.mysteryCountry = action.payload.mysteryCountry;
+    state.clues = action.payload.clues;
+    state.eligibleCountries = action.payload.eligibleCountries;
+
+    state.revealedClueCount = 1;
+    state.activeClueIndex = 0;
+
+    state.guesses = [];
+    state.guessedCountryCodes = [];
+    state.guessError = null;
+    state.guessFeedback = null;
+
+    state.neighbourHintLevel = 0;
+    state.hintPenalty = 0;
+
+    state.maxGuesses = 5;
+    state.score = 0;
+    state.scoreBreakdown = null;
+
+    state.startedAt = action.payload.startedAt;
+    state.endedAt = null;
+
+    state.status = "playing";
+    state.error = null;
+}
 
 const gameSlice = createSlice({
     name: "game",
@@ -264,66 +413,19 @@ const gameSlice = createSlice({
 
     extraReducers: (builder) => {
         builder
-            .addCase(startUnlimitedGame.pending, (state) => {
-                // Reset all previous game data.
-                state.mode = null;
-                state.mysteryCountry = null;
-                state.clues = [];
-                state.eligibleCountries = [];
+            .addCase(startUnlimitedGame.pending, resetGameState)
+            .addCase(startDailyGame.pending, resetGameState)
 
-                state.revealedClueCount = 0;
-                state.activeClueIndex = 0;
-
-                state.guesses = [];
-                state.guessedCountryCodes = [];
-                state.guessError = null;
-                state.guessFeedback = null;
-
-                state.neighbourHintLevel = 0;
-                state.hintPenalty = 0;
-
-                state.maxGuesses = 5;
-                state.score = 0;
-                state.scoreBreakdown = null;
-
-                state.startedAt = null;
-                state.endedAt = null;
-
-                state.status = "loading";
-                state.error = null;
-            })
-
-            .addCase(startUnlimitedGame.fulfilled, (state, action) => {
-                state.mode = "unlimited";
-                state.mysteryCountry =
-                    action.payload.mysteryCountry;
-                state.clues = action.payload.clues;
-                state.eligibleCountries =
-                    action.payload.eligibleCountries;
-
-                state.revealedClueCount = 1;
-                state.activeClueIndex = 0;
-
-                state.guesses = [];
-                state.guessedCountryCodes = [];
-                state.guessError = null;
-                state.guessFeedback = null;
-
-                state.neighbourHintLevel = 0;
-                state.hintPenalty = 0;
-
-                state.maxGuesses = 5;
-                state.score = 0;
-                state.scoreBreakdown = null;
-
-                state.startedAt = action.payload.startedAt;
-                state.endedAt = null;
-
-                state.status = "playing";
-                state.error = null;
-            })
+            .addCase(startUnlimitedGame.fulfilled, applyStartedGame)
+            .addCase(startDailyGame.fulfilled, applyStartedGame)
 
             .addCase(startUnlimitedGame.rejected, (state, action) => {
+                state.status = "failed";
+                state.error =
+                    action.payload ?? action.error.message;
+            })
+
+            .addCase(startDailyGame.rejected, (state, action) => {
                 state.status = "failed";
                 state.error =
                     action.payload ?? action.error.message;
