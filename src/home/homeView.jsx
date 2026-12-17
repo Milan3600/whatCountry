@@ -4,6 +4,9 @@ import gameLogo from "../assets/whatCountryLogo.png";
 
 export default function HomeView({
     user,
+    dailyButtonText,
+    dailyDescription,
+    dailyDisabled,
     onPlayDaily,
     onPlayUnlimited,
     onLeaderboard,
@@ -81,14 +84,14 @@ export default function HomeView({
 
                 <div className="game-buttons">
                     <button
-                        className="game-button daily-button"
+                        className={`game-button daily-button ${
+                            dailyDisabled ? "daily-button-disabled" : ""
+                        }`}
                         onClick={onPlayDaily}
+                        disabled={dailyDisabled}
                     >
-                        <span>Play Daily</span>
-                        <small>
-                            Everyone gets the same country today
-                            {user ? "" : " — login required"}
-                        </small>
+                        <span>{dailyButtonText}</span>
+                        <small>{dailyDescription}</small>
                     </button>
 
                     <button

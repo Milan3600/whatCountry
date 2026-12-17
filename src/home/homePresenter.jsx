@@ -1,4 +1,5 @@
 
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
@@ -9,15 +10,99 @@ import {
     selectAuthUser
 } from "../auth/authModel.js";
 
+import {
+    dailyHomeStatusRequested
+} from "../game/gameModel.js";
+
+function getUTCDateKey(timestamp = Date.now()) {
+    return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+function formatDailyCountdown(timestamp) {
+    const date = new Date(timestamp);
+
+    const nextMidnight = Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate() + 1
+    );
+
+    const remainingSeconds = Math.max(
+        0,
+        Math.ceil((nextMidnight - timestamp) / 1000)
+    );
+
+    const hours = Math.floor(remainingSeconds / 3600);
+    const minutes = Math.floor((remainingSeconds % 3600) / 60);
+    const seconds = remainingSeconds % 60;
+
+    return [
+        String(hours).padStart(2, "0"),
+        String(minutes).padStart(2, "0"),
+        String(seconds).padStart(2, "0")
+    ].join(":");
+}
+
 function HomePresenter({
     user,
-    logout
+    dailyStatus,
+    dailyStatusLoading,
+    dailyStatusError,
+    logout,
+    requestDailyStatus
 }) {
     const navigate = useNavigate();
+
+    const [now, setNow] = useState(Date.now());
+    const requestedDateRef = useRef(null);
+
+    // Check today's challenge when a signed-in user visits Home.
+    useEffect(() => {
+        if (!user?.uid) {
+            requestedDateRef.current = null;
+            return;
+        }
+
+        const dateKey = getUTCDateKey();
+
+        requestedDateRef.current = dateKey;
+        requestDailyStatus(dateKey);
+    }, [user?.uid, requestDailyStatus]);
+
+    // Keep the countdown current and check again at UTC midnight.
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            const timestamp = Date.now();
+
+            setNow(timestamp);
+
+            if (!user?.uid) {
+                return;
+            }
+
+            const dateKey = getUTCDateKey(timestamp);
+
+            if (requestedDateRef.current !== dateKey) {
+                requestedDateRef.current = dateKey;
+                requestDailyStatus(dateKey);
+            }
+        }, 1000);
+
+        return () => clearInterval(intervalId);
+    }, [user?.uid, requestDailyStatus]);
 
     function playDaily() {
         if (!user) {
             navigate("/login");
+            return;
+        }
+
+        if (
+            dailyStatusLoading ||
+            dailyStatus === "unknown" ||
+            dailyStatus === "completed" ||
+            dailyStatusError
+        ) {
             return;
         }
 
@@ -53,9 +138,46 @@ function HomePresenter({
         }
     }
 
+    const dailyCompleted =
+        Boolean(user) && dailyStatus === "completed";
+
+    const dailyInProgress =
+        Boolean(user) && dailyStatus === "in-progress";
+
+    const dailyDisabled =
+        Boolean(user) &&
+        (
+            dailyStatusLoading ||
+            dailyStatus === "unknown" ||
+            dailyCompleted ||
+            Boolean(dailyStatusError)
+        );
+
+    const dailyCountdown = formatDailyCountdown(now);
+
+    let dailyButtonText = "Play Daily";
+    let dailyDescription =
+        "Everyone gets the same country today";
+
+    if (!user) {
+        dailyDescription += " — login required";
+    } else if (dailyStatusError) {
+        dailyDescription = dailyStatusError;
+    } else if (dailyStatusLoading || dailyStatus === "unknown") {
+        dailyDescription = "Checking today's challenge...";
+    } else if (dailyInProgress) {
+        dailyButtonText = "Resume Daily";
+        dailyDescription = "Pick up right where you left off.";
+    } else if (dailyCompleted) {
+        dailyDescription = `Come back tomorrow in ${dailyCountdown}`;
+    }
+
     return (
         <HomeView
             user={user}
+            dailyButtonText={dailyButtonText}
+            dailyDescription={dailyDescription}
+            dailyDisabled={dailyDisabled}
             onPlayDaily={playDaily}
             onPlayUnlimited={playUnlimited}
             onLeaderboard={openLeaderboard}
@@ -68,13 +190,19 @@ function HomePresenter({
 
 function mapStateToProps(state) {
     return {
-        user: selectAuthUser(state)
+        user: selectAuthUser(state),
+        dailyStatus: state.game.dailyHomeStatus,
+        dailyStatusLoading: state.game.dailyHomeStatusLoading,
+        dailyStatusError: state.game.dailyHomeStatusError
     };
 }
 
 function mapDispatchToProps(dispatch) {
     return {
-        logout: () => dispatch(logoutUser())
+        logout: () => dispatch(logoutUser()),
+
+        requestDailyStatus: (dateKey) =>
+            dispatch(dailyHomeStatusRequested(dateKey))
     };
 }
 
