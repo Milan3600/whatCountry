@@ -7,6 +7,7 @@ import {
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    sendPasswordResetEmail,
     signOut,
     onAuthStateChanged,
     deleteUser
@@ -63,10 +64,8 @@ export const registerUser = createAsyncThunk(
 
             createdUser = result.user;
 
-            // Create the user's profile if it does not exist yet.
             await loadOrCreateUserProfile(createdUser);
 
-            // Reserve the display name and save it to the profile.
             const savedDisplayName = await updateDisplayName(
                 createdUser,
                 displayName
@@ -78,8 +77,6 @@ export const registerUser = createAsyncThunk(
                 displayName: savedDisplayName
             };
         } catch (error) {
-            // If registration setup fails after Auth account creation,
-            // attempt to delete the newly created account.
             if (createdUser) {
                 try {
                     await deleteUser(createdUser);
@@ -108,6 +105,24 @@ export const loginUser = createAsyncThunk(
                 email: result.user.email
             };
         } catch (error) {
+            return rejectWithValue(getAuthErrorMessage(error));
+        }
+    }
+);
+
+export const resetPassword = createAsyncThunk(
+    "auth/resetPassword",
+    async (email, { rejectWithValue }) => {
+        try {
+            await sendPasswordResetEmail(auth, email);
+
+            return true;
+        } catch (error) {
+            // Avoid revealing whether an email has an account.
+            if (error.code === "auth/user-not-found") {
+                return true;
+            }
+
             return rejectWithValue(getAuthErrorMessage(error));
         }
     }
@@ -167,6 +182,18 @@ const authSlice = createSlice({
                 state.loading = false;
             })
             .addCase(loginUser.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.payload;
+            })
+
+            .addCase(resetPassword.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
+            .addCase(resetPassword.fulfilled, (state) => {
+                state.loading = false;
+            })
+            .addCase(resetPassword.rejected, (state, action) => {
                 state.loading = false;
                 state.error = action.payload;
             })
