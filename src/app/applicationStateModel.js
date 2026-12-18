@@ -52,18 +52,26 @@ import {
     loadDailyGameProgress,
     saveDailyGameProgress,
     recordDailyGameResult,
-    submitDailyLeaderboardResult,
     updateDisplayName
 } from "./userProfilePersistence.js";
 
 import leaderboardReducer, {
     leaderboardLoadRequested,
     leaderboardLoadSucceeded,
-    leaderboardLoadFailed
+    leaderboardLoadFailed,
+    leaderboardDatesLoadRequested,
+    leaderboardDatesLoadSucceeded,
+    leaderboardDatesLoadFailed,
+    leaderboardAllTimeLoadRequested,
+    leaderboardAllTimeLoadSucceeded,
+    leaderboardAllTimeLoadFailed
 } from "../leaderboard/leaderboardModel.js";
 
 import {
-    loadDailyLeaderboard
+    loadDailyLeaderboardDetails,
+    loadAvailableLeaderboardDates,
+    loadAllTimeLeaderboard,
+    submitDailyLeaderboardResult
 } from "../leaderboard/leaderboardPersistence.js";
 
 const persistenceListener = createListenerMiddleware();
@@ -306,11 +314,16 @@ persistenceListener.startListening({
             }
         }
 
+        // Include the mystery country so the daily leaderboard can show it.
         try {
             await submitDailyLeaderboardResult(
                 user,
                 dateKey,
-                result
+                {
+                    ...result,
+                    mysteryCountryName: game.mysteryCountry?.name,
+                    mysteryCountryCode: game.mysteryCountry?.code
+                }
             );
         } catch (error) {
             console.error(
@@ -531,7 +544,7 @@ persistenceListener.startListening({
     }
 });
 
-// Load shared leaderboard results for the selected Daily challenge.
+// Load shared leaderboard results and mystery country for one date.
 persistenceListener.startListening({
     actionCreator: leaderboardLoadRequested,
 
@@ -550,11 +563,10 @@ persistenceListener.startListening({
         }
 
         try {
-            const results = await loadDailyLeaderboard(dateKey);
+            const details = await loadDailyLeaderboardDetails(dateKey);
 
             const latestState = listenerApi.getState();
 
-            // Ignore outdated results if the user or selected date changed.
             if (
                 latestState.auth.user?.uid !== user.uid ||
                 latestState.leaderboard.dateKey !== dateKey
@@ -563,10 +575,7 @@ persistenceListener.startListening({
             }
 
             listenerApi.dispatch(
-                leaderboardLoadSucceeded({
-                    dateKey,
-                    results
-                })
+                leaderboardLoadSucceeded(details)
             );
         } catch (error) {
             const latestState = listenerApi.getState();
@@ -581,6 +590,84 @@ persistenceListener.startListening({
                         error: error.message ||
                             "Could not load the leaderboard."
                     })
+                );
+            }
+        }
+    }
+});
+
+// Load only dates that have submitted results.
+persistenceListener.startListening({
+    actionCreator: leaderboardDatesLoadRequested,
+
+    effect: async (_, listenerApi) => {
+        const user = listenerApi.getState().auth.user;
+
+        if (!user?.uid) {
+            listenerApi.dispatch(
+                leaderboardDatesLoadFailed(
+                    "You must be signed in to view available challenge dates."
+                )
+            );
+            return;
+        }
+
+        try {
+            const dates = await loadAvailableLeaderboardDates();
+
+            if (listenerApi.getState().auth.user?.uid !== user.uid) {
+                return;
+            }
+
+            listenerApi.dispatch(
+                leaderboardDatesLoadSucceeded(dates)
+            );
+        } catch (error) {
+            if (listenerApi.getState().auth.user?.uid === user.uid) {
+                listenerApi.dispatch(
+                    leaderboardDatesLoadFailed(
+                        error.message ||
+                            "Could not load available challenge dates."
+                    )
+                );
+            }
+        }
+    }
+});
+
+// Load all-time aggregated Daily statistics.
+persistenceListener.startListening({
+    actionCreator: leaderboardAllTimeLoadRequested,
+
+    effect: async (_, listenerApi) => {
+        const user = listenerApi.getState().auth.user;
+
+        if (!user?.uid) {
+            listenerApi.dispatch(
+                leaderboardAllTimeLoadFailed(
+                    "You must be signed in to view the all-time leaderboard."
+                )
+            );
+            return;
+        }
+
+        try {
+            const results = await loadAllTimeLeaderboard();
+
+            if (listenerApi.getState().auth.user?.uid !== user.uid) {
+                return;
+            }
+
+            listenerApi.dispatch(
+                leaderboardAllTimeLoadSucceeded(results)
+            );
+        } catch (error) {
+            if (listenerApi.getState().auth.user?.uid === user.uid) {
+                listenerApi.dispatch(
+                    leaderboardAllTimeLoadFailed(
+                        error.message ||
+                            "Could not load the all-time leaderboard."
+                    )
                 );
             }
         }
