@@ -224,10 +224,6 @@ export default function LeaderboardView({
 
                 {view === "menu" && (
                     <section className="leaderboard-panel">
-                        <p className="leaderboard-eyebrow">
-                            CTRL ALT ELITE
-                        </p>
-
                         <h1>Leaderboards</h1>
 
                         <p className="leaderboard-description">
@@ -385,9 +381,23 @@ export default function LeaderboardView({
                             <span className="leaderboard-country-label">
                                 Mystery country
                             </span>
-                            <strong>
-                                {countryName ?? "Not available"}
-                            </strong>
+
+                            {countryName ? (
+                                <strong>{countryName}</strong>
+                            ) : (
+                                <span className="leaderboard-hidden-country">
+                                    <strong>Hidden</strong>
+
+                                    <span
+                                        className="leaderboard-hidden-tooltip"
+                                        title="You must complete today's Daily Challenge to reveal the mystery country."
+                                        aria-label="You must complete today's Daily Challenge to reveal the mystery country."
+                                        role="img"
+                                    >
+                                        ?
+                                    </span>
+                                </span>
+                            )}
                         </div>
 
                         <div className="leaderboard-toolbar">

@@ -1,7 +1,6 @@
 
 import {
     collection,
-    collectionGroup,
     doc,
     getDoc,
     getDocs,
@@ -59,9 +58,7 @@ export async function loadDailyLeaderboard(dateKey) {
             elapsedTimeMs: Number(data.elapsedTimeMs ?? 0),
             guessesUsed: Number(data.guessesUsed ?? 0),
             status: data.status ?? "unknown",
-            completedAt: timestampToMilliseconds(
-                data.completedAt
-            )
+            completedAt: timestampToMilliseconds(data.completedAt)
         };
     });
 
@@ -115,49 +112,39 @@ export async function loadAvailableLeaderboardDates() {
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 }
 
-// Calculate all-time statistics directly from all Daily results.
-// This includes older results that were never added to the
-// allTimeLeaderboards aggregate collection.
+// Calculate all-time statistics by loading each Daily leaderboard
+// separately. This avoids collectionGroup queries and uses the
+// same Firestore read permissions as the Daily leaderboard.
 export async function loadAllTimeLeaderboard() {
-    const resultsRef = collectionGroup(db, "results");
-    const snapshot = await getDocs(resultsRef);
+    const availableDates = await loadAvailableLeaderboardDates();
+
+    const dailyResults = await Promise.all(
+        availableDates.map(({ dateKey }) =>
+            loadDailyLeaderboard(dateKey)
+        )
+    );
 
     const playerTotals = new Map();
 
-    snapshot.docs.forEach((document) => {
-        const pathParts = document.ref.path.split("/");
-
-        // Only include:
-        // dailyLeaderboards/{dateKey}/results/{userId}
-        if (
-            pathParts.length !== 4 ||
-            pathParts[0] !== "dailyLeaderboards" ||
-            pathParts[2] !== "results"
-        ) {
-            return;
-        }
-
-        const data = document.data();
-        const uid = data.uid ?? document.id;
+    dailyResults.flat().forEach((result) => {
+        const uid = result.uid;
 
         if (!uid) {
             return;
         }
 
-        const score = Number(data.score ?? 0);
+        const score = Number(result.score ?? 0);
         const elapsedTimeMs = Number(
-            data.elapsedTimeMs ?? 0
+            result.elapsedTimeMs ?? 0
         );
-        const guessesUsed = Number(data.guessesUsed ?? 0);
-        const won = data.status === "won";
-        const completedAt = timestampToMilliseconds(
-            data.completedAt
-        );
+        const guessesUsed = Number(result.guessesUsed ?? 0);
+        const won = result.status === "won";
+        const completedAt = result.completedAt;
 
         if (!playerTotals.has(uid)) {
             playerTotals.set(uid, {
                 uid,
-                displayName: data.displayName ?? "Unknown player",
+                displayName: result.displayName ?? "Unknown player",
                 gamesPlayed: 0,
                 gamesWon: 0,
                 totalScore: 0,
@@ -184,7 +171,7 @@ export async function loadAllTimeLeaderboard() {
         ) {
             player.latestCompletedAt = completedAt;
             player.displayName =
-                data.displayName ?? player.displayName;
+                result.displayName ?? player.displayName;
         }
     });
 

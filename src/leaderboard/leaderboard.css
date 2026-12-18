@@ -354,3 +354,35 @@
         justify-content: flex-start;
     }
 }
+
+
+/* Highlight the active Leaderboard navigation button. */
+.leaderboard-page .home-nav .nav-button-active {
+    color: #f1eee3;
+    text-decoration: underline;
+    text-decoration-color: #d7cba8;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 7px;
+}
+
+.leaderboard-hidden-country {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 7px;
+    color: #f1eee3;
+    font-size: 17px;
+}
+
+.leaderboard-hidden-tooltip {
+    width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d7cba8;
+    border-radius: 50%;
+    color: #d7cba8;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: help;
+}
