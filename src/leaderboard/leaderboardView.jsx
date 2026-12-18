@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { DataGrid } from "@mui/x-data-grid";
 
 import "./leaderboard.css";
@@ -22,7 +23,8 @@ const dailyColumns = [
         field: "score",
         headerName: "Score",
         width: 110,
-        type: "number"
+        type: "number",
+        sortable: false
     },
     {
         field: "completionTime",
@@ -34,7 +36,8 @@ const dailyColumns = [
         field: "guessesUsed",
         headerName: "Guesses",
         width: 100,
-        type: "number"
+        type: "number",
+        sortable: false
     }
 ];
 
@@ -56,7 +59,8 @@ const allTimeColumns = [
         field: "totalScore",
         headerName: "Total score",
         width: 115,
-        type: "number"
+        type: "number",
+        sortable: false
     },
     {
         field: "averageScoreDisplay",
@@ -80,13 +84,15 @@ const allTimeColumns = [
         field: "gamesPlayed",
         headerName: "Games",
         width: 90,
-        type: "number"
+        type: "number",
+        sortable: false
     },
     {
         field: "gamesWon",
         headerName: "Wins",
         width: 85,
-        type: "number"
+        type: "number",
+        sortable: false
     }
 ];
 
@@ -105,8 +111,16 @@ function LeaderboardGrid({
                 loading={loading}
                 autoHeight
                 disableColumnMenu
+                disableColumnResize
+                disableColumnReorder
+                disableColumnSorting
+                disableColumnFilter
+                disableColumnSelector
+                disableDensitySelector
                 disableRowSelectionOnClick
-                pageSizeOptions={[10, 25, 50]}
+                isCellEditable={() => false}
+                pageSizeOptions={[10]}
+                hideFooterPagination={rows.length <= 10}
                 getRowClassName={(params) =>
                     params.row.uid === currentUserId
                         ? "leaderboard-current-user"
@@ -143,6 +157,174 @@ function CurrentUserLegend() {
             <span className="leaderboard-legend-swatch" />
             Your result is highlighted and marked with “(You)”.
         </p>
+    );
+}
+
+function getDateKey(year, month, day) {
+    return [
+        year,
+        String(month + 1).padStart(2, "0"),
+        String(day).padStart(2, "0")
+    ].join("-");
+}
+
+function Calendar({ todayDateKey, availableDates, onDateChange }) {
+    const [displayedMonth, setDisplayedMonth] = useState(() => {
+        const [year, month] = todayDateKey.split("-").map(Number);
+        return new Date(Date.UTC(year, month - 1, 1));
+    });
+
+    const year = displayedMonth.getUTCFullYear();
+    const month = displayedMonth.getUTCMonth();
+
+    const today = new Date(`${todayDateKey}T00:00:00Z`);
+    const currentMonth = new Date(
+        Date.UTC(
+            today.getUTCFullYear(),
+            today.getUTCMonth(),
+            1
+        )
+    );
+
+    const isCurrentMonth =
+        year === currentMonth.getUTCFullYear() &&
+        month === currentMonth.getUTCMonth();
+
+    const availableDateKeys = new Set(
+        availableDates.map((date) => date.dateKey)
+    );
+
+    const firstWeekday = new Date(
+        Date.UTC(year, month, 1)
+    ).getUTCDay();
+
+    // Monday is the first day of the calendar week.
+    const mondayFirstOffset = (firstWeekday + 6) % 7;
+
+    const daysInMonth = new Date(
+        Date.UTC(year, month + 1, 0)
+    ).getUTCDate();
+
+    const calendarCells = [
+        ...Array(mondayFirstOffset).fill(null),
+        ...Array.from(
+            { length: daysInMonth },
+            (_, index) => index + 1
+        )
+    ];
+
+    const monthLabel = new Intl.DateTimeFormat(undefined, {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+    }).format(displayedMonth);
+
+    function showPreviousMonth() {
+        setDisplayedMonth(
+            new Date(Date.UTC(year, month - 1, 1))
+        );
+    }
+
+    function showNextMonth() {
+        if (!isCurrentMonth) {
+            setDisplayedMonth(
+                new Date(Date.UTC(year, month + 1, 1))
+            );
+        }
+    }
+
+    return (
+        <div className="leaderboard-calendar">
+            <div className="leaderboard-calendar-header">
+                <button
+                    type="button"
+                    className="leaderboard-calendar-nav"
+                    onClick={showPreviousMonth}
+                    aria-label="Previous month"
+                >
+                    ‹
+                </button>
+
+                <h2>{monthLabel}</h2>
+
+                <button
+                    type="button"
+                    className="leaderboard-calendar-nav"
+                    onClick={showNextMonth}
+                    disabled={isCurrentMonth}
+                    aria-label="Next month"
+                >
+                    ›
+                </button>
+            </div>
+
+            <div className="leaderboard-calendar-grid">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                    (weekday) => (
+                        <div
+                            className="leaderboard-calendar-weekday"
+                            key={weekday}
+                        >
+                            {weekday}
+                        </div>
+                    )
+                )}
+
+                {calendarCells.map((day, index) => {
+                    if (day === null) {
+                        return (
+                            <div
+                                className="leaderboard-calendar-empty"
+                                key={`empty-${index}`}
+                            />
+                        );
+                    }
+
+                    const dateKey = getDateKey(year, month, day);
+                    const isAvailable = availableDateKeys.has(dateKey);
+                    const isToday = dateKey === todayDateKey;
+
+                    return (
+                        <button
+                            type="button"
+                            key={dateKey}
+                            className={[
+                                "leaderboard-calendar-day",
+                                isAvailable
+                                    ? "leaderboard-calendar-day-available"
+                                    : "leaderboard-calendar-day-unavailable",
+                                isToday ? "leaderboard-calendar-day-today" : ""
+                            ].join(" ")}
+                            disabled={!isAvailable}
+                            onClick={() => onDateChange(dateKey)}
+                            aria-label={`${day} ${monthLabel}${
+                                isToday ? ", today" : ""
+                            }${isAvailable ? ", results available" : ", no results"}`}
+                            aria-current={isToday ? "date" : undefined}
+                        >
+                            {day}
+                            {isToday && (
+                                <span className="leaderboard-calendar-today-label">
+                                    Today
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div className="leaderboard-calendar-legend">
+                <span>
+                    <i className="calendar-legend-available" />
+                    Results available
+                </span>
+
+                <span>
+                    <i className="calendar-legend-unavailable" />
+                    No results
+                </span>
+            </div>
+        </div>
     );
 }
 
@@ -290,8 +472,8 @@ export default function LeaderboardView({
                         <h1>Select a day</h1>
 
                         <p className="leaderboard-description">
-                            Only dates with at least one submitted result
-                            are available.
+                            Choose a highlighted date to view its Daily
+                            leaderboard.
                         </p>
 
                         {datesLoading && (
@@ -306,56 +488,13 @@ export default function LeaderboardView({
                             </p>
                         )}
 
-                        {!datesLoading &&
-                            !datesError &&
-                            availableDates.length === 0 && (
-                                <p className="leaderboard-empty">
-                                    There are no previous Daily results yet.
-                                </p>
-                            )}
-
-                        {!datesLoading &&
-                            !datesError &&
-                            availableDates.length > 0 && (
-                                <div className="leaderboard-date-picker">
-                                    <label htmlFor="leaderboard-date-select">
-                                        Available challenge dates
-                                    </label>
-
-                                    <select
-                                        id="leaderboard-date-select"
-                                        value=""
-                                        onChange={(event) =>
-                                            onDateChange(event.target.value)
-                                        }
-                                    >
-                                        <option value="" disabled>
-                                            Choose a date
-                                        </option>
-
-                                        {availableDates.map((date) => (
-                                            <option
-                                                key={date.dateKey}
-                                                value={date.dateKey}
-                                            >
-                                                {new Date(
-                                                    `${date.dateKey}T00:00:00Z`
-                                                ).toLocaleDateString(undefined, {
-                                                    year: "numeric",
-                                                    month: "long",
-                                                    day: "numeric",
-                                                    timeZone: "UTC"
-                                                })}
-                                                {" — "}
-                                                {date.resultCount} result
-                                                {date.resultCount === 1
-                                                    ? ""
-                                                    : "s"}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
+                        {!datesLoading && !datesError && (
+                            <Calendar
+                                todayDateKey={todayDateKey}
+                                availableDates={availableDates}
+                                onDateChange={onDateChange}
+                            />
+                        )}
                     </section>
                 )}
 
@@ -373,7 +512,7 @@ export default function LeaderboardView({
 
                         <p className="leaderboard-date-heading">
                             {dateKey === todayDateKey
-                                ? "Today"
+                                ? `Today — ${dateLabel}`
                                 : dateLabel}
                         </p>
 
@@ -390,9 +529,10 @@ export default function LeaderboardView({
 
                                     <span
                                         className="leaderboard-hidden-tooltip"
-                                        title="You must complete today's Daily Challenge to reveal the mystery country."
+                                        data-tooltip="You must complete today's Daily Challenge to reveal the mystery country."
                                         aria-label="You must complete today's Daily Challenge to reveal the mystery country."
-                                        role="img"
+                                        role="note"
+                                        tabIndex={0}
                                     >
                                         ?
                                     </span>

@@ -1,4 +1,8 @@
 
+/* --------------------------------------------------
+   Leaderboard page
+-------------------------------------------------- */
+
 .leaderboard-page {
     color: #f1eee3;
 }
@@ -66,6 +70,10 @@
     line-height: 1.6;
 }
 
+/* --------------------------------------------------
+   Leaderboard choices
+-------------------------------------------------- */
+
 .leaderboard-choice-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -114,35 +122,163 @@
     font-size: 28px;
 }
 
-.leaderboard-date-picker {
-    max-width: 480px;
+/* --------------------------------------------------
+   Calendar
+-------------------------------------------------- */
+
+.leaderboard-calendar {
+    width: min(100%, 520px);
+    margin: 28px auto 8px;
+    padding: 22px;
+    border: 1px solid rgba(215, 203, 168, 0.3);
+    border-radius: 14px;
+    background: rgba(30, 48, 36, 0.75);
+    box-sizing: border-box;
+}
+
+.leaderboard-calendar-header {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 30px auto 10px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
 }
 
-.leaderboard-date-picker label {
-    color: #e4dfcd;
-    font-size: 14px;
+.leaderboard-calendar-header h2 {
+    margin: 0;
+    color: #f1eee3;
+    font-size: 21px;
     font-weight: 700;
+    text-align: center;
 }
 
-.leaderboard-date-picker select {
-    width: 100%;
-    padding: 13px 14px;
-    border: 1px solid rgba(215, 203, 168, 0.55);
-    border-radius: 9px;
-    background: #f1eee3;
-    color: #28372a;
+.leaderboard-calendar-nav {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(215, 203, 168, 0.45);
+    border-radius: 8px;
+    background: rgba(52, 75, 59, 0.8);
+    color: #f1eee3;
+    font-size: 27px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.18s ease;
+}
+
+.leaderboard-calendar-nav:hover:not(:disabled) {
+    background: rgba(88, 118, 91, 0.9);
+}
+
+.leaderboard-calendar-nav:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.leaderboard-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.leaderboard-calendar-weekday {
+    padding: 8px 0;
+    color: #c6c5b5;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.leaderboard-calendar-empty {
+    min-height: 48px;
+}
+
+.leaderboard-calendar-day {
+    position: relative;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
     font: inherit;
     font-size: 15px;
+    font-weight: 600;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
 }
 
-.leaderboard-date-picker select:focus {
-    outline: 2px solid #d7cba8;
-    outline-offset: 2px;
+.leaderboard-calendar-day-available {
+    background: #d4dfc9;
+    color: #24382e;
+    cursor: pointer;
 }
+
+.leaderboard-calendar-day-available:hover {
+    border-color: #fff4d4;
+    background: #e4ecd9;
+}
+
+.leaderboard-calendar-day-unavailable {
+    background: rgba(241, 238, 227, 0.08);
+    color: rgba(241, 238, 227, 0.35);
+    cursor: not-allowed;
+}
+
+.leaderboard-calendar-day-today {
+    border: 2px solid #d7cba8;
+}
+
+.leaderboard-calendar-today-label {
+    position: absolute;
+    bottom: 3px;
+    left: 0;
+    right: 0;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+}
+
+.leaderboard-calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 22px;
+    color: #c6c5b5;
+    font-size: 12px;
+}
+
+.leaderboard-calendar-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.leaderboard-calendar-legend i {
+    width: 12px;
+    height: 12px;
+    display: inline-block;
+    border-radius: 3px;
+}
+
+.calendar-legend-available {
+    background: #d4dfc9;
+}
+
+.calendar-legend-unavailable {
+    background: rgba(241, 238, 227, 0.2);
+    border: 1px solid rgba(241, 238, 227, 0.2);
+}
+
+/* --------------------------------------------------
+   Status, errors and empty states
+-------------------------------------------------- */
 
 .leaderboard-status,
 .leaderboard-empty {
@@ -158,11 +294,16 @@
     text-align: center;
 }
 
+/* --------------------------------------------------
+   Date heading and mystery country
+-------------------------------------------------- */
+
 .leaderboard-date-heading {
     margin: 0 0 22px;
     color: #d7cba8;
     text-align: center;
-    font-size: 17px;
+    font-size: 20px;
+    font-weight: 700;
 }
 
 .leaderboard-country {
@@ -186,6 +327,10 @@
     color: #f1eee3;
     font-size: 17px;
 }
+
+/* --------------------------------------------------
+   Toolbar and buttons
+-------------------------------------------------- */
 
 .leaderboard-toolbar {
     display: flex;
@@ -224,55 +369,108 @@
     cursor: not-allowed;
 }
 
+/* --------------------------------------------------
+   MUI Data Grid
+-------------------------------------------------- */
+
 .leaderboard-grid {
     width: 100%;
     overflow: hidden;
-    border: 1px solid rgba(215, 203, 168, 0.3);
+    border: 1px solid #718b69;
     border-radius: 10px;
-    background: #f1eee3;
-    color: #28372a;
+    background: #dce8d3;
+    color: #24382e;
 }
 
+/* Grid root */
+
 .leaderboard-grid .MuiDataGrid-root {
-    border: none;
-    color: #28372a;
+    border: none !important;
+    color: #24382e !important;
     font-family: inherit;
+    background: #dce8d3 !important;
+}
+
+/* Internal grid backgrounds */
+
+.leaderboard-grid .MuiDataGrid-main,
+.leaderboard-grid .MuiDataGrid-virtualScroller,
+.leaderboard-grid .MuiDataGrid-virtualScrollerContent,
+.leaderboard-grid .MuiDataGrid-virtualScrollerRenderZone {
+    background: #dce8d3 !important;
+}
+
+/* Column header background and text */
+
+.leaderboard-grid .MuiDataGrid-columnHeaders,
+.leaderboard-grid .MuiDataGrid-columnHeader,
+.leaderboard-grid .MuiDataGrid-columnHeaderTitleContainer,
+.leaderboard-grid .MuiDataGrid-columnHeaderDraggableContainer {
+    background: #9fb394 !important;
+    color: #203629 !important;
 }
 
 .leaderboard-grid .MuiDataGrid-columnHeaders {
-    border-bottom: 1px solid #c9c1a8;
-    background: #d7cba8;
-    color: #28372a;
-    font-weight: 700;
+    border-bottom: 1px solid #819878 !important;
 }
 
 .leaderboard-grid .MuiDataGrid-columnHeaderTitle {
+    color: #203629 !important;
     font-weight: 700;
 }
 
+/* Player cells */
+
 .leaderboard-grid .MuiDataGrid-cell {
-    border-bottom: 1px solid #ded8c7;
+    border-bottom: 1px solid #b8cbae !important;
+    color: #24382e !important;
 }
 
-.leaderboard-grid .MuiDataGrid-row:nth-of-type(even) {
-    background: #e9e5d8;
+/* All player rows use the same green */
+
+.leaderboard-grid .MuiDataGrid-row {
+    background: #dce8d3 !important;
+    color: #24382e !important;
 }
 
 .leaderboard-grid .MuiDataGrid-row:hover {
-    background: #ded9c8;
-}
-
-.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user {
-    background: #d4dfc9 !important;
-    color: #24382e;
-    font-weight: 700;
-}
-
-.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user:hover {
     background: #c5d5b8 !important;
 }
 
-/* Remove cell and header focus outlines. */
+/* Current user's row */
+
+.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user {
+    background: #f0df91 !important;
+    color: #3b351c !important;
+    font-weight: 700;
+}
+
+.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user .MuiDataGrid-cell {
+    background: transparent !important;
+    color: #3b351c !important;
+}
+
+.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user:hover {
+    background: #e8d16d !important;
+}
+
+/* Prevent interactive resize and drag affordances */
+
+.leaderboard-grid .MuiDataGrid-columnSeparator {
+    display: none !important;
+}
+
+.leaderboard-grid .MuiDataGrid-columnHeader {
+    cursor: default !important;
+}
+
+.leaderboard-grid .MuiDataGrid-cell,
+.leaderboard-grid .MuiDataGrid-columnHeader {
+    user-select: text;
+}
+
+/* Remove cell and header focus outlines */
+
 .leaderboard-grid .MuiDataGrid-cell:focus,
 .leaderboard-grid .MuiDataGrid-cell:focus-within,
 .leaderboard-grid .MuiDataGrid-columnHeader:focus,
@@ -284,14 +482,34 @@
     box-shadow: none !important;
 }
 
+/* Pagination footer */
+
 .leaderboard-grid .MuiDataGrid-footerContainer {
-    border-top: 1px solid #c9c1a8;
-    color: #28372a;
+    min-height: 48px;
+    border-top: 1px solid #a9bd9e !important;
+    background: #cbdcc1 !important;
+    color: #24382e !important;
 }
 
 .leaderboard-grid .MuiTablePagination-root {
-    color: #28372a;
+    color: #24382e !important;
 }
+
+/* Hide result count */
+
+.leaderboard-grid .MuiTablePagination-displayedRows {
+    display: none;
+}
+
+/* Hide disabled arrows but retain enabled navigation */
+
+.leaderboard-grid .MuiTablePagination-actions button:disabled {
+    display: none;
+}
+
+/* --------------------------------------------------
+   Current user legend
+-------------------------------------------------- */
 
 .leaderboard-legend {
     display: flex;
@@ -308,9 +526,80 @@
     height: 13px;
     display: inline-block;
     border-radius: 3px;
-    background: #d4dfc9;
-    border: 1px solid #aebd9f;
+    background: #f0df91;
+    border: 1px solid #d4c477;
 }
+
+/* --------------------------------------------------
+   Navigation
+-------------------------------------------------- */
+
+.leaderboard-page .home-nav .nav-button-active {
+    color: #f1eee3;
+    text-decoration: underline;
+    text-decoration-color: #d7cba8;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 7px;
+}
+
+/* --------------------------------------------------
+   Hidden-country tooltip
+-------------------------------------------------- */
+
+.leaderboard-hidden-country {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 7px;
+    color: #f1eee3;
+    font-size: 17px;
+}
+
+.leaderboard-hidden-tooltip {
+    position: relative;
+    width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d7cba8;
+    border-radius: 50%;
+    color: #d7cba8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.leaderboard-hidden-tooltip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    z-index: 20;
+    right: 0;
+    bottom: calc(100% + 9px);
+    width: max-content;
+    max-width: min(280px, calc(100vw - 48px));
+    padding: 10px 12px;
+    border: 1px solid rgba(215, 203, 168, 0.55);
+    border-radius: 8px;
+    background: #f1eee3;
+    color: #28372a;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.leaderboard-hidden-tooltip:hover::after,
+.leaderboard-hidden-tooltip:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* --------------------------------------------------
+   Responsive layout
+-------------------------------------------------- */
 
 @media (max-width: 800px) {
     .leaderboard-choice-grid {
@@ -353,36 +642,25 @@
     .leaderboard-legend {
         justify-content: flex-start;
     }
-}
 
+    .leaderboard-calendar {
+        padding: 14px 10px;
+    }
 
-/* Highlight the active Leaderboard navigation button. */
-.leaderboard-page .home-nav .nav-button-active {
-    color: #f1eee3;
-    text-decoration: underline;
-    text-decoration-color: #d7cba8;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 7px;
-}
+    .leaderboard-calendar-grid {
+        gap: 4px;
+    }
 
-.leaderboard-hidden-country {
-    display: inline-flex;
-    align-items: flex-start;
-    gap: 7px;
-    color: #f1eee3;
-    font-size: 17px;
-}
+    .leaderboard-calendar-day {
+        min-height: 42px;
+        font-size: 13px;
+    }
 
-.leaderboard-hidden-tooltip {
-    width: 17px;
-    height: 17px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #d7cba8;
-    border-radius: 50%;
-    color: #d7cba8;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: help;
+    .leaderboard-calendar-empty {
+        min-height: 42px;
+    }
+
+    .leaderboard-calendar-header h2 {
+        font-size: 18px;
+    }
 }
