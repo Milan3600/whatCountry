@@ -79,6 +79,10 @@ const persistenceListener = createListenerMiddleware();
 
 let dailySaveQueue = Promise.resolve();
 
+// Track registrations currently being handled.
+// The auth listener must not independently create their profiles.
+const registrationsInProgress = new Set();
+
 function getDailyProgress(game) {
     return {
         dateKey: game.dateKey,
@@ -96,7 +100,6 @@ function getDailyProgress(game) {
         elapsedTimeMs: game.elapsedTimeMs,
         timerStartedAt: game.timerStartedAt,
 
-        // Stored only in this player's private Daily progress document.
         mysteryCountry: game.mysteryCountry
             ? {
                 name: game.mysteryCountry.name,
@@ -106,7 +109,18 @@ function getDailyProgress(game) {
     };
 }
 
+// Mark registration as in progress before Firebase authentication
+// changes trigger the authUserChanged listener.
+persistenceListener.startListening({
+    actionCreator: registerUser.pending,
+
+    effect: (action, listenerApi) => {
+        registrationsInProgress.add(action.meta.requestId);
+    }
+});
+
 // Load or clear the profile whenever authentication changes.
+// During registration, registerUser is responsible for profile creation.
 persistenceListener.startListening({
     actionCreator: authUserChanged,
 
@@ -117,6 +131,10 @@ persistenceListener.startListening({
 
         if (!user?.uid) {
             listenerApi.dispatch(profileCleared());
+            return;
+        }
+
+        if (registrationsInProgress.size > 0) {
             return;
         }
 
@@ -141,11 +159,14 @@ persistenceListener.startListening({
     }
 });
 
-// Reload the profile after registration has completed.
+// Load the profile after registration has created it and saved
+// the display name and username reservation.
 persistenceListener.startListening({
     actionCreator: registerUser.fulfilled,
 
     effect: async (action, listenerApi) => {
+        registrationsInProgress.delete(action.meta.requestId);
+
         const registeredUser = action.payload;
 
         if (!registeredUser?.uid) {
@@ -183,6 +204,15 @@ persistenceListener.startListening({
     }
 });
 
+// Clean up registration tracking after failed registration.
+persistenceListener.startListening({
+    actionCreator: registerUser.rejected,
+
+    effect: (action) => {
+        registrationsInProgress.delete(action.meta.requestId);
+    }
+});
+
 // Update the profile username and synchronize historical
 // Daily leaderboard entries for that user.
 persistenceListener.startListening({
@@ -212,12 +242,10 @@ persistenceListener.startListening({
                 return;
             }
 
-            // The profile username has been saved successfully.
             listenerApi.dispatch(
                 displayNameUpdateSucceeded(savedDisplayName)
             );
 
-            // Update this user's previous Daily leaderboard entries.
             try {
                 await updateHistoricalLeaderboardDisplayName(
                     user,
@@ -340,8 +368,6 @@ persistenceListener.startListening({
             }
         }
 
-        // Submit only public result information.
-        // The mystery country is never included in this document.
         try {
             await submitDailyLeaderboardResult(
                 user,
@@ -590,7 +616,6 @@ persistenceListener.startListening({
         }
 
         try {
-            // Wait for pending Daily progress writes before reading it.
             await dailySaveQueue.catch(() => {});
 
             const [details, ownProgress] = await Promise.all([
