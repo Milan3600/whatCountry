@@ -82,6 +82,53 @@ export default function HomeView({
                     Guess the mystery country using progressive clues.
                 </p>
 
+                <section className="how-to-play">
+                    <h3>How to Play</h3>
+
+                    <div className="how-to-play-items">
+                        <div className="how-to-play-item">
+                            <span className="how-to-play-number">1</span>
+                            <div>
+                                <strong>Find the mystery country</strong>
+                                <p>
+                                    Use the clues to identify the hidden country.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="how-to-play-item">
+                            <span className="how-to-play-number">2</span>
+                            <div>
+                                <strong>You have five guesses</strong>
+                                <p>
+                                    Each incorrect guess reveals another clue.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="how-to-play-item">
+                            <span className="how-to-play-number">3</span>
+                            <div>
+                                <strong>Earn points</strong>
+                                <p>
+                                    Fewer guesses and less time mean a higher score.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="how-to-play-item">
+                            <span className="how-to-play-number">4</span>
+                            <div>
+                                <strong>Use neighbour hints</strong>
+                                <p>
+                                    Reveal neighbouring countries for extra help,
+                                    at a score penalty.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <div className="game-buttons">
                     <button
                         className={`game-button daily-button ${

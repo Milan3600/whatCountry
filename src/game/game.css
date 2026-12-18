@@ -314,6 +314,17 @@ button.game-home-link {
     cursor: not-allowed;
 }
 
+/* Play Again button */
+
+.game-result-card .game-primary-button {
+    background: #263238;
+    color: white;
+}
+
+.game-result-card .game-primary-button:hover:not(:disabled) {
+    background: #151d21;
+}
+
 /* Previous guesses */
 
 .game-previous-guesses h2 {
