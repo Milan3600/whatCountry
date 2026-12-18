@@ -175,6 +175,8 @@ export async function releaseDisplayName(displayName, userId) {
     });
 }
 
+// Load an existing profile without writing unnecessary changes.
+// New users still receive a profile during registration.
 export async function loadOrCreateUserProfile(user) {
     if (!user?.uid) {
         return null;
@@ -186,14 +188,6 @@ export async function loadOrCreateUserProfile(user) {
     if (snapshot.exists()) {
         const existingProfile = snapshot.data();
         const updatedStats = mergeStats(existingProfile.stats);
-
-        await setDoc(
-            userRef,
-            {
-                stats: updatedStats
-            },
-            { merge: true }
-        );
 
         return makeSerializable({
             ...existingProfile,
@@ -409,8 +403,6 @@ export async function recordDailyGameResult(
 }
 
 // Submit a completed Daily result to the shared leaderboard.
-// The user's Firebase UID is the result document ID, so each
-// player can have only one result for each challenge date.
 export async function submitDailyLeaderboardResult(
     user,
     dateKey,
