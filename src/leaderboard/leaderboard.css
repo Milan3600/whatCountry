@@ -1,0 +1,129 @@
+
+.leaderboard-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px;
+    background: #f5f7fa;
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.leaderboard-card {
+    width: 100%;
+    max-width: 1000px;
+    padding: 36px;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.leaderboard-card h1 {
+    text-align: center;
+    margin-top: 0;
+}
+
+.leaderboard-description {
+    text-align: center;
+    color: #666;
+    margin-bottom: 28px;
+}
+
+.leaderboard-date {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.leaderboard-date label {
+    font-weight: bold;
+}
+
+.leaderboard-date input {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.leaderboard-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+
+.leaderboard-card button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #24552c;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.leaderboard-card button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.leaderboard-grid {
+    width: 100%;
+}
+
+.leaderboard-current-user {
+    background-color: #e8f2e9 !important;
+    font-weight: bold;
+}
+
+.leaderboard-current-user:hover {
+    background-color: #dcebdd !important;
+}
+
+.leaderboard-error {
+    color: #b42318;
+    margin: 16px 0;
+}
+
+.leaderboard-empty {
+    text-align: center;
+    color: #666;
+    padding: 24px 12px;
+}
+
+.leaderboard-note {
+    margin-top: 16px;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.leaderboard-card .leaderboard-back-button {
+    width: 100%;
+    margin-top: 24px;
+    padding: 13px;
+    font-size: 16px;
+}
+
+@media (max-width: 600px) {
+    .leaderboard-page {
+        padding: 16px;
+    }
+
+    .leaderboard-card {
+        padding: 20px;
+    }
+
+    .leaderboard-date {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .leaderboard-date input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
