@@ -64,12 +64,32 @@ export const registerUser = createAsyncThunk(
 
             createdUser = result.user;
 
-            await loadOrCreateUserProfile(createdUser);
+            try {
+                await loadOrCreateUserProfile(createdUser);
+            } catch (error) {
+                console.error(
+                    "Registration failed while creating/loading Firestore profile:",
+                    error
+                );
 
-            const savedDisplayName = await updateDisplayName(
-                createdUser,
-                displayName
-            );
+                throw error;
+            }
+
+            let savedDisplayName;
+
+            try {
+                savedDisplayName = await updateDisplayName(
+                    createdUser,
+                    displayName
+                );
+            } catch (error) {
+                console.error(
+                    "Registration failed while reserving username or updating profile:",
+                    error
+                );
+
+                throw error;
+            }
 
             return {
                 uid: createdUser.uid,
@@ -77,11 +97,16 @@ export const registerUser = createAsyncThunk(
                 displayName: savedDisplayName
             };
         } catch (error) {
+            console.error("Registration failed:", error);
+
             if (createdUser) {
                 try {
                     await deleteUser(createdUser);
                 } catch (cleanupError) {
-                    // Preserve the original registration error.
+                    console.error(
+                        "Registration cleanup failed while deleting the newly created Auth user:",
+                        cleanupError
+                    );
                 }
             }
 
@@ -118,7 +143,6 @@ export const resetPassword = createAsyncThunk(
 
             return true;
         } catch (error) {
-            // Avoid revealing whether an email has an account.
             if (error.code === "auth/user-not-found") {
                 return true;
             }
@@ -200,7 +224,6 @@ const authSlice = createSlice({
 
             .addCase(logoutUser.pending, (state) => {
                 state.loading = true;
-                state.error = null;
             })
             .addCase(logoutUser.fulfilled, (state) => {
                 state.loading = false;
