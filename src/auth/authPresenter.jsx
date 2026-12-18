@@ -8,6 +8,7 @@ import AuthView from "./authView.jsx";
 import {
     registerUser,
     loginUser,
+    resetPassword,
     selectAuthLoading,
     selectAuthError,
     clearAuthError
@@ -18,11 +19,15 @@ function AuthPresenter({
     error,
     register,
     login,
+    sendPasswordReset,
     clearError
 }) {
     const navigate = useNavigate();
 
     const [isRegistering, setIsRegistering] = useState(false);
+    const [isResettingPassword, setIsResettingPassword] = useState(false);
+    const [resetEmailSent, setResetEmailSent] = useState(false);
+
     const [displayName, setDisplayName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -48,6 +53,31 @@ function AuthPresenter({
         }
     }
 
+    async function handlePasswordReset(event) {
+        event.preventDefault();
+
+        const result = await sendPasswordReset(email.trim());
+
+        if (result.meta.requestStatus === "fulfilled") {
+            setResetEmailSent(true);
+        }
+    }
+
+    function startPasswordReset() {
+        clearError();
+        setIsResettingPassword(true);
+        setResetEmailSent(false);
+        setPassword("");
+    }
+
+    function returnToLogin() {
+        clearError();
+        setIsResettingPassword(false);
+        setResetEmailSent(false);
+        setIsRegistering(false);
+        setPassword("");
+    }
+
     function toggleMode() {
         clearError();
         setIsRegistering((current) => !current);
@@ -63,6 +93,7 @@ function AuthPresenter({
     function handleEmailChange(value) {
         setEmail(value);
         clearError();
+        setResetEmailSent(false);
     }
 
     function handlePasswordChange(value) {
@@ -73,6 +104,8 @@ function AuthPresenter({
     return (
         <AuthView
             isRegistering={isRegistering}
+            isResettingPassword={isResettingPassword}
+            resetEmailSent={resetEmailSent}
             displayName={displayName}
             email={email}
             password={password}
@@ -82,6 +115,9 @@ function AuthPresenter({
             onEmailChange={handleEmailChange}
             onPasswordChange={handlePasswordChange}
             onSubmit={handleSubmit}
+            onPasswordReset={handlePasswordReset}
+            onStartPasswordReset={startPasswordReset}
+            onReturnToLogin={returnToLogin}
             onToggleMode={toggleMode}
             onBack={() => navigate("/")}
         />
@@ -99,6 +135,7 @@ function mapDispatchToProps(dispatch) {
     return {
         register: (credentials) => dispatch(registerUser(credentials)),
         login: (credentials) => dispatch(loginUser(credentials)),
+        sendPasswordReset: (email) => dispatch(resetPassword(email)),
         clearError: () => dispatch(clearAuthError())
     };
 }

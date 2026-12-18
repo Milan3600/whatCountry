@@ -133,3 +133,30 @@
         padding: 26px 20px;
     }
 }
+
+.auth-forgot-password {
+    align-self: flex-end;
+    margin-top: 2px;
+    padding: 4px 0;
+    border: none;
+    background: transparent;
+    color: #d7cba8;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.auth-forgot-password:hover {
+    color: #fff4d4;
+    text-decoration: underline;
+}
+
+.auth-reset-success {
+    text-align: center;
+    color: #f1eee3;
+    line-height: 1.6;
+}
+
+.auth-reset-success .auth-submit {
+    width: 100%;
+}
