@@ -572,6 +572,9 @@ persistenceListener.startListening({
         }
 
         try {
+            // Wait for pending Daily progress writes before reading it.
+            await dailySaveQueue.catch(() => {});
+
             const [details, ownProgress] = await Promise.all([
                 loadDailyLeaderboardDetails(dateKey),
                 loadDailyGameProgress(user, dateKey)
