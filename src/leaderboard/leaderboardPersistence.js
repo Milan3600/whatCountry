@@ -1,6 +1,7 @@
 
 import {
     collection,
+    collectionGroup,
     doc,
     getDoc,
     getDocs,
@@ -17,6 +18,22 @@ function validateDateKey(dateKey) {
     ) {
         throw new Error("The Daily challenge date is invalid.");
     }
+}
+
+function timestampToMilliseconds(timestamp) {
+    if (typeof timestamp?.toMillis === "function") {
+        return timestamp.toMillis();
+    }
+
+    if (timestamp instanceof Date) {
+        return timestamp.getTime();
+    }
+
+    if (typeof timestamp === "number") {
+        return timestamp;
+    }
+
+    return null;
 }
 
 // Load results for one Daily challenge.
@@ -42,14 +59,17 @@ export async function loadDailyLeaderboard(dateKey) {
             elapsedTimeMs: Number(data.elapsedTimeMs ?? 0),
             guessesUsed: Number(data.guessesUsed ?? 0),
             status: data.status ?? "unknown",
-            completedAt: data.completedAt ?? null
+            completedAt: timestampToMilliseconds(
+                data.completedAt
+            )
         };
     });
 
     return sortDailyResults(results);
 }
 
-// Load the challenge country and results together.
+// Load public results and the result count for one date.
+// The mystery country is deliberately not loaded from public data.
 export async function loadDailyLeaderboardDetails(dateKey) {
     validateDateKey(dateKey);
 
@@ -70,9 +90,9 @@ export async function loadDailyLeaderboardDetails(dateKey) {
 
     return {
         dateKey,
-        countryName: dateData.countryName ?? null,
-        countryCode: dateData.countryCode ?? null,
-        resultCount: dateData.resultCount ?? results.length,
+        resultCount: Number(
+            dateData.resultCount ?? results.length
+        ),
         results
     };
 }
@@ -82,62 +102,110 @@ export async function loadAvailableLeaderboardDates() {
     const datesRef = collection(db, "dailyLeaderboardDates");
     const snapshot = await getDocs(datesRef);
 
-    const dates = snapshot.docs
+    return snapshot.docs
         .map((document) => {
             const data = document.data();
 
             return {
                 dateKey: document.id,
-                countryName: data.countryName ?? null,
-                countryCode: data.countryCode ?? null,
                 resultCount: Number(data.resultCount ?? 0)
             };
         })
         .filter((date) => date.resultCount > 0)
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-
-    return dates;
 }
 
-// Load and rank all players' aggregated Daily statistics.
+// Calculate all-time statistics directly from all Daily results.
+// This includes older results that were never added to the
+// allTimeLeaderboards aggregate collection.
 export async function loadAllTimeLeaderboard() {
-    const leaderboardRef = collection(
-        db,
-        "allTimeLeaderboards"
-    );
+    const resultsRef = collectionGroup(db, "results");
+    const snapshot = await getDocs(resultsRef);
 
-    const snapshot = await getDocs(leaderboardRef);
+    const playerTotals = new Map();
 
-    const results = snapshot.docs.map((document) => {
+    snapshot.docs.forEach((document) => {
+        const pathParts = document.ref.path.split("/");
+
+        // Only include:
+        // dailyLeaderboards/{dateKey}/results/{userId}
+        if (
+            pathParts.length !== 4 ||
+            pathParts[0] !== "dailyLeaderboards" ||
+            pathParts[2] !== "results"
+        ) {
+            return;
+        }
+
         const data = document.data();
+        const uid = data.uid ?? document.id;
 
-        const gamesPlayed = Number(data.gamesPlayed ?? 0);
-        const gamesWon = Number(data.gamesWon ?? 0);
-        const totalScore = Number(data.totalScore ?? 0);
-        const totalElapsedTimeMs = Number(
-            data.totalElapsedTimeMs ?? 0
+        if (!uid) {
+            return;
+        }
+
+        const score = Number(data.score ?? 0);
+        const elapsedTimeMs = Number(
+            data.elapsedTimeMs ?? 0
         );
-        const totalWinningGuesses = Number(
-            data.totalWinningGuesses ?? 0
+        const guessesUsed = Number(data.guessesUsed ?? 0);
+        const won = data.status === "won";
+        const completedAt = timestampToMilliseconds(
+            data.completedAt
         );
 
-        return {
-            uid: document.id,
-            displayName: data.displayName ?? "Unknown player",
-            gamesPlayed,
-            gamesWon,
-            totalScore,
-            averageScore: gamesPlayed > 0
-                ? totalScore / gamesPlayed
-                : 0,
-            averageTimeMs: gamesPlayed > 0
-                ? totalElapsedTimeMs / gamesPlayed
-                : 0,
-            averageGuessesToWin: gamesWon > 0
-                ? totalWinningGuesses / gamesWon
-                : null
-        };
+        if (!playerTotals.has(uid)) {
+            playerTotals.set(uid, {
+                uid,
+                displayName: data.displayName ?? "Unknown player",
+                gamesPlayed: 0,
+                gamesWon: 0,
+                totalScore: 0,
+                totalElapsedTimeMs: 0,
+                totalWinningGuesses: 0,
+                latestCompletedAt: -1
+            });
+        }
+
+        const player = playerTotals.get(uid);
+
+        player.gamesPlayed += 1;
+        player.totalScore += score;
+        player.totalElapsedTimeMs += elapsedTimeMs;
+
+        if (won) {
+            player.gamesWon += 1;
+            player.totalWinningGuesses += guessesUsed;
+        }
+
+        if (
+            completedAt !== null &&
+            completedAt > player.latestCompletedAt
+        ) {
+            player.latestCompletedAt = completedAt;
+            player.displayName =
+                data.displayName ?? player.displayName;
+        }
     });
+
+    const results = Array.from(playerTotals.values()).map(
+        (player) => ({
+            uid: player.uid,
+            displayName: player.displayName,
+            gamesPlayed: player.gamesPlayed,
+            gamesWon: player.gamesWon,
+            totalScore: player.totalScore,
+            averageScore: player.gamesPlayed > 0
+                ? player.totalScore / player.gamesPlayed
+                : 0,
+            averageTimeMs: player.gamesPlayed > 0
+                ? player.totalElapsedTimeMs / player.gamesPlayed
+                : 0,
+            averageGuessesToWin: player.gamesWon > 0
+                ? player.totalWinningGuesses / player.gamesWon
+                : null
+        })
+    );
 
     results.sort((a, b) => {
         if (b.totalScore !== a.totalScore) {
@@ -165,8 +233,8 @@ function sortDailyResults(results) {
     });
 }
 
-// Submit one completed result and update the date index and
-// all-time aggregate in the same Firestore transaction.
+// Submit one completed result and update the date index
+// in the same Firestore transaction.
 export async function submitDailyLeaderboardResult(
     user,
     dateKey,
@@ -209,22 +277,6 @@ export async function submitDailyLeaderboardResult(
         throw new Error("The number of guesses is invalid.");
     }
 
-    const countryName =
-        typeof result.mysteryCountryName === "string"
-            ? result.mysteryCountryName.trim()
-            : "";
-
-    const countryCode =
-        typeof result.mysteryCountryCode === "string"
-            ? result.mysteryCountryCode.trim()
-            : "";
-
-    if (!countryName || !countryCode) {
-        throw new Error(
-            "The mystery country information is missing."
-        );
-    }
-
     const userRef = doc(db, "users", user.uid);
 
     const resultRef = doc(
@@ -241,24 +293,15 @@ export async function submitDailyLeaderboardResult(
         dateKey
     );
 
-    const allTimeRef = doc(
-        db,
-        "allTimeLeaderboards",
-        user.uid
-    );
-
     return runTransaction(db, async (transaction) => {
-        // Complete all reads before making any writes.
         const [
             userSnapshot,
             resultSnapshot,
-            dateSnapshot,
-            allTimeSnapshot
+            dateSnapshot
         ] = await Promise.all([
             transaction.get(userRef),
             transaction.get(resultRef),
-            transaction.get(dateRef),
-            transaction.get(allTimeRef)
+            transaction.get(dateRef)
         ]);
 
         if (!userSnapshot.exists()) {
@@ -283,8 +326,6 @@ export async function submitDailyLeaderboardResult(
             );
         }
 
-        const won = result.status === "won";
-
         const leaderboardResult = {
             uid: user.uid,
             displayName: displayName.trim(),
@@ -292,15 +333,13 @@ export async function submitDailyLeaderboardResult(
             elapsedTimeMs,
             guessesUsed,
             status: result.status,
-            mysteryCountryName: countryName,
-            mysteryCountryCode: countryCode,
             completedAt: serverTimestamp()
         };
 
-        // Save the individual result.
+        // Save only public result information.
         transaction.set(resultRef, leaderboardResult);
 
-        // Update the index for this challenge date.
+        // Update the public date index without country information.
         const currentDateData = dateSnapshot.exists()
             ? dateSnapshot.data()
             : {};
@@ -309,48 +348,8 @@ export async function submitDailyLeaderboardResult(
             dateRef,
             {
                 dateKey,
-                countryName,
-                countryCode,
                 resultCount:
                     Number(currentDateData.resultCount ?? 0) + 1,
-                updatedAt: serverTimestamp()
-            },
-            { merge: true }
-        );
-
-        // Update this player's all-time aggregate.
-        const currentAllTime = allTimeSnapshot.exists()
-            ? allTimeSnapshot.data()
-            : {};
-
-        const gamesPlayed =
-            Number(currentAllTime.gamesPlayed ?? 0) + 1;
-
-        const gamesWon =
-            Number(currentAllTime.gamesWon ?? 0) +
-            (won ? 1 : 0);
-
-        const totalScore =
-            Number(currentAllTime.totalScore ?? 0) + score;
-
-        const totalElapsedTimeMs =
-            Number(currentAllTime.totalElapsedTimeMs ?? 0) +
-            elapsedTimeMs;
-
-        const totalWinningGuesses =
-            Number(currentAllTime.totalWinningGuesses ?? 0) +
-            (won ? guessesUsed : 0);
-
-        transaction.set(
-            allTimeRef,
-            {
-                uid: user.uid,
-                displayName: displayName.trim(),
-                gamesPlayed,
-                gamesWon,
-                totalScore,
-                totalElapsedTimeMs,
-                totalWinningGuesses,
                 updatedAt: serverTimestamp()
             },
             { merge: true }
