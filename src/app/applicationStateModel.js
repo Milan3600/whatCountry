@@ -93,7 +93,15 @@ function getDailyProgress(game) {
         startedAt: game.startedAt,
         endedAt: game.endedAt,
         elapsedTimeMs: game.elapsedTimeMs,
-        timerStartedAt: game.timerStartedAt
+        timerStartedAt: game.timerStartedAt,
+
+        // Stored only in this player's private Daily progress document.
+        mysteryCountry: game.mysteryCountry
+            ? {
+                name: game.mysteryCountry.name,
+                code: game.mysteryCountry.code
+            }
+            : null
     };
 }
 
@@ -314,16 +322,13 @@ persistenceListener.startListening({
             }
         }
 
-        // Include the mystery country so the daily leaderboard can show it.
+        // Submit only public result information.
+        // The mystery country is never included in this document.
         try {
             await submitDailyLeaderboardResult(
                 user,
                 dateKey,
-                {
-                    ...result,
-                    mysteryCountryName: game.mysteryCountry?.name,
-                    mysteryCountryCode: game.mysteryCountry?.code
-                }
+                result
             );
         } catch (error) {
             console.error(
@@ -415,7 +420,8 @@ persistenceListener.startListening({
     }
 });
 
-// Save Daily progress after guesses, hints, clue navigation and timer actions.
+// Save Daily progress after guesses, hints, clue navigation,
+// timer actions and restoration of saved progress.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
@@ -423,7 +429,8 @@ persistenceListener.startListening({
         revealNeighbourOutlines,
         revealNeighbourNames,
         resumeDailyTimer,
-        pauseDailyTimer
+        pauseDailyTimer,
+        restoreDailyGameProgress
     ),
 
     effect: async (_, listenerApi) => {
@@ -544,7 +551,9 @@ persistenceListener.startListening({
     }
 });
 
-// Load shared leaderboard results and mystery country for one date.
+// Load public leaderboard results and the signed-in user's private
+// Daily progress. Only reveal the country if their own challenge
+// for the selected date has been completed.
 persistenceListener.startListening({
     actionCreator: leaderboardLoadRequested,
 
@@ -563,7 +572,10 @@ persistenceListener.startListening({
         }
 
         try {
-            const details = await loadDailyLeaderboardDetails(dateKey);
+            const [details, ownProgress] = await Promise.all([
+                loadDailyLeaderboardDetails(dateKey),
+                loadDailyGameProgress(user, dateKey)
+            ]);
 
             const latestState = listenerApi.getState();
 
@@ -574,8 +586,20 @@ persistenceListener.startListening({
                 return;
             }
 
+            const completed =
+                ownProgress?.status === "won" ||
+                ownProgress?.status === "lost";
+
+            const mysteryCountry = completed
+                ? ownProgress.mysteryCountry
+                : null;
+
             listenerApi.dispatch(
-                leaderboardLoadSucceeded(details)
+                leaderboardLoadSucceeded({
+                    ...details,
+                    countryName: mysteryCountry?.name ?? null,
+                    countryCode: mysteryCountry?.code ?? null
+                })
             );
         } catch (error) {
             const latestState = listenerApi.getState();
@@ -635,7 +659,7 @@ persistenceListener.startListening({
     }
 });
 
-// Load all-time aggregated Daily statistics.
+// Load all-time aggregated Daily statistics from daily results.
 persistenceListener.startListening({
     actionCreator: leaderboardAllTimeLoadRequested,
 
