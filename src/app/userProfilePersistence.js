@@ -175,39 +175,46 @@ export async function releaseDisplayName(displayName, userId) {
     });
 }
 
-// Load an existing profile without writing unnecessary changes.
-// New users still receive a profile during registration.
+// Load an existing profile or create one atomically.
+// Concurrent calls cannot independently create the same profile.
 export async function loadOrCreateUserProfile(user) {
     if (!user?.uid) {
         return null;
     }
 
     const userRef = doc(db, "users", user.uid);
+
+    await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+
+        if (snapshot.exists()) {
+            return;
+        }
+
+        const profile = {
+            email: user.email ?? null,
+            displayName: null,
+            stats: INITIAL_STATS,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        };
+
+        transaction.set(userRef, profile);
+    });
+
+    // Read the committed profile after the transaction.
     const snapshot = await getDoc(userRef);
 
-    if (snapshot.exists()) {
-        const existingProfile = snapshot.data();
-        const updatedStats = mergeStats(existingProfile.stats);
-
-        return makeSerializable({
-            ...existingProfile,
-            stats: updatedStats
-        });
+    if (!snapshot.exists()) {
+        throw new Error("Your user profile could not be created.");
     }
 
-    const profile = {
-        email: user.email ?? null,
-        displayName: null,
-        stats: INITIAL_STATS,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-    };
+    const existingProfile = snapshot.data();
 
-    await setDoc(userRef, profile);
-
-    const createdSnapshot = await getDoc(userRef);
-
-    return makeSerializable(createdSnapshot.data());
+    return makeSerializable({
+        ...existingProfile,
+        stats: mergeStats(existingProfile.stats)
+    });
 }
 
 export async function saveUnlimitedGameResult(user, gameResult) {
@@ -540,7 +547,6 @@ export async function updateDisplayName(user, newDisplayName) {
             );
         }
 
-        // Check the cooldown using the saved Firestore timestamp.
         const lastChangeMilliseconds = getTimestampMilliseconds(
             profile.lastUsernameChangeAt
         );
