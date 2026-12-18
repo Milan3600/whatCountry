@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import "./game.css";
 
@@ -81,6 +82,10 @@ export default function GameView({
     const formattedTime = formatElapsedTime(elapsedTime);
     const isDaily = mode === "daily";
 
+    const pageClass = isDaily
+        ? "game-page game-page-daily"
+        : "game-page game-page-unlimited";
+
     // Country-data and game-loading screens.
     if (
         pageStatus === "countries-loading" ||
@@ -91,9 +96,9 @@ export default function GameView({
             : loadingMessage || "Starting your game...";
 
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
-                    <h1>What Country?</h1>
+                    <h1>{isDaily ? "Daily Challenge" : "Unlimited Mode"}</h1>
 
                     <div className="game-loading-indicator" role="status">
                         <span
@@ -110,10 +115,9 @@ export default function GameView({
     // Country-data loading failure.
     if (pageStatus === "countries-failed") {
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
-                    <h1>What Country?</h1>
-                    <p>Could not load countries.</p>
+                    <h1>Could not load countries</h1>
                     <p>Please refresh the page and try again.</p>
 
                     <button
@@ -131,7 +135,7 @@ export default function GameView({
     // Daily progress could not be restored.
     if (pageStatus === "daily-progress-failed") {
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Daily challenge unavailable</h1>
                     <p>
@@ -158,7 +162,7 @@ export default function GameView({
     // Unsupported game mode.
     if (pageStatus === "daily-unavailable") {
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Game mode unavailable</h1>
                     <p>This game mode is not available.</p>
@@ -178,7 +182,7 @@ export default function GameView({
     // Game initialization failure.
     if (status === "failed") {
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Something went wrong</h1>
                     <p>{error}</p>
@@ -206,14 +210,14 @@ export default function GameView({
     // Completed game result screen.
     if (status === "won" || status === "lost") {
         return (
-            <main className="game-page">
+            <main className={pageClass}>
                 <div className="game-result-card">
                     <p className="game-eyebrow">
                         {isDaily
                             ? "DAILY CHALLENGE COMPLETED"
                             : status === "won"
-                                ? "Congratulations!"
-                                : "Better luck next time"}
+                                ? "CONGRATULATIONS!"
+                                : "BETTER LUCK NEXT TIME"}
                     </p>
 
                     <h1>
@@ -264,9 +268,7 @@ export default function GameView({
                                             : "How was my score calculated?"}
 
                                         <span aria-hidden="true">
-                                            {showScoreBreakdown
-                                                ? " ▲"
-                                                : " ▼"}
+                                            {showScoreBreakdown ? " ▲" : " ▼"}
                                         </span>
                                     </button>
 
@@ -326,7 +328,7 @@ export default function GameView({
                     )}
 
                     <p className="game-result-time">
-                        Time played: <strong>{formattedTime}</strong>
+                        {formattedTime}
                     </p>
 
                     {isDaily && (
@@ -364,9 +366,9 @@ export default function GameView({
     // The game is ready, but its clue data is not available yet.
     if (!clue) {
         return (
-            <main className="game-page game-status-page">
+            <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
-                    <h1>What Country?</h1>
+                    <h1>{isDaily ? "Daily Challenge" : "Unlimited Mode"}</h1>
 
                     <div className="game-loading-indicator" role="status">
                         <span
@@ -383,7 +385,7 @@ export default function GameView({
     const neighbouringCountries = clue.neighbouringCountries ?? [];
 
     return (
-        <main className="game-page">
+        <main className={pageClass}>
             <div className="game-container">
                 <header className="game-header">
                     <button
@@ -395,12 +397,16 @@ export default function GameView({
                     </button>
 
                     <p className="game-eyebrow">
-                        {isDaily ? "DAILY CHALLENGE" : "UNLIMITED MODE"}
-                        {" "}· TIME {formattedTime}
+                        NOW PLAYING
                     </p>
 
-                    <h1>What Country?</h1>
+                    <h1>
+                        {isDaily ? "Daily Challenge" : "Unlimited Mode"}
+                    </h1>
+
                     <p>Guess the mystery country using the clues below.</p>
+
+                    <p className="game-timer">{formattedTime}</p>
                 </header>
 
                 <section className="game-clue" key={clue.index}>

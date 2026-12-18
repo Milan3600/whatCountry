@@ -6,94 +6,22 @@ import "./leaderboard.css";
 import "../home/home.css";
 
 const dailyColumns = [
-    {
-        field: "rank",
-        headerName: "Rank",
-        width: 75,
-        sortable: false
-    },
-    {
-        field: "displayName",
-        headerName: "Username",
-        flex: 1,
-        minWidth: 140,
-        sortable: false
-    },
-    {
-        field: "score",
-        headerName: "Score",
-        width: 110,
-        type: "number",
-        sortable: false
-    },
-    {
-        field: "completionTime",
-        headerName: "Time",
-        width: 115,
-        sortable: false
-    },
-    {
-        field: "guessesUsed",
-        headerName: "Guesses",
-        width: 100,
-        type: "number",
-        sortable: false
-    }
+    { field: "rank", headerName: "Rank", width: 75, sortable: false },
+    { field: "displayName", headerName: "Username", flex: 1, minWidth: 140, sortable: false },
+    { field: "score", headerName: "Score", width: 110, type: "number", sortable: false },
+    { field: "completionTime", headerName: "Time", width: 115, sortable: false },
+    { field: "guessesUsed", headerName: "Guesses", width: 100, type: "number", sortable: false }
 ];
 
 const allTimeColumns = [
-    {
-        field: "rank",
-        headerName: "Rank",
-        width: 75,
-        sortable: false
-    },
-    {
-        field: "displayName",
-        headerName: "Username",
-        flex: 1,
-        minWidth: 140,
-        sortable: false
-    },
-    {
-        field: "totalScore",
-        headerName: "Total score",
-        width: 115,
-        type: "number",
-        sortable: false
-    },
-    {
-        field: "averageScoreDisplay",
-        headerName: "Avg. score",
-        width: 110,
-        sortable: false
-    },
-    {
-        field: "averageTimeDisplay",
-        headerName: "Avg. time",
-        width: 115,
-        sortable: false
-    },
-    {
-        field: "averageGuessesDisplay",
-        headerName: "Avg. guesses to win",
-        width: 155,
-        sortable: false
-    },
-    {
-        field: "gamesPlayed",
-        headerName: "Games",
-        width: 90,
-        type: "number",
-        sortable: false
-    },
-    {
-        field: "gamesWon",
-        headerName: "Wins",
-        width: 85,
-        type: "number",
-        sortable: false
-    }
+    { field: "rank", headerName: "Rank", width: 75, sortable: false },
+    { field: "displayName", headerName: "Username", flex: 1, minWidth: 140, sortable: false },
+    { field: "totalScore", headerName: "Total score", width: 115, type: "number", sortable: false },
+    { field: "averageScoreDisplay", headerName: "Avg. score", width: 110, sortable: false },
+    { field: "averageTimeDisplay", headerName: "Avg. time", width: 115, sortable: false },
+    { field: "averageGuessesDisplay", headerName: "Avg. guesses to win", width: 155, sortable: false },
+    { field: "gamesPlayed", headerName: "Games", width: 90, type: "number", sortable: false },
+    { field: "gamesWon", headerName: "Wins", width: 85, type: "number", sortable: false }
 ];
 
 function LeaderboardGrid({
@@ -178,12 +106,9 @@ function Calendar({ todayDateKey, availableDates, onDateChange }) {
     const month = displayedMonth.getUTCMonth();
 
     const today = new Date(`${todayDateKey}T00:00:00Z`);
+
     const currentMonth = new Date(
-        Date.UTC(
-            today.getUTCFullYear(),
-            today.getUTCMonth(),
-            1
-        )
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)
     );
 
     const isCurrentMonth =
@@ -194,11 +119,7 @@ function Calendar({ todayDateKey, availableDates, onDateChange }) {
         availableDates.map((date) => date.dateKey)
     );
 
-    const firstWeekday = new Date(
-        Date.UTC(year, month, 1)
-    ).getUTCDay();
-
-    // Monday is the first day of the calendar week.
+    const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
     const mondayFirstOffset = (firstWeekday + 6) % 7;
 
     const daysInMonth = new Date(
@@ -207,10 +128,7 @@ function Calendar({ todayDateKey, availableDates, onDateChange }) {
 
     const calendarCells = [
         ...Array(mondayFirstOffset).fill(null),
-        ...Array.from(
-            { length: daysInMonth },
-            (_, index) => index + 1
-        )
+        ...Array.from({ length: daysInMonth }, (_, index) => index + 1)
     ];
 
     const monthLabel = new Intl.DateTimeFormat(undefined, {
@@ -220,16 +138,12 @@ function Calendar({ todayDateKey, availableDates, onDateChange }) {
     }).format(displayedMonth);
 
     function showPreviousMonth() {
-        setDisplayedMonth(
-            new Date(Date.UTC(year, month - 1, 1))
-        );
+        setDisplayedMonth(new Date(Date.UTC(year, month - 1, 1)));
     }
 
     function showNextMonth() {
         if (!isCurrentMonth) {
-            setDisplayedMonth(
-                new Date(Date.UTC(year, month + 1, 1))
-            );
+            setDisplayedMonth(new Date(Date.UTC(year, month + 1, 1)));
         }
     }
 
@@ -303,6 +217,7 @@ function Calendar({ todayDateKey, availableDates, onDateChange }) {
                             aria-current={isToday ? "date" : undefined}
                         >
                             {day}
+
                             {isToday && (
                                 <span className="leaderboard-calendar-today-label">
                                     Today
@@ -366,31 +281,36 @@ export default function LeaderboardView({
                             type="button"
                             className="nav-button nav-button-active"
                             onClick={onBackToMenu}
+                            aria-current="page"
                         >
                             Leaderboard
                         </button>
                     </div>
 
                     <div className="home-nav-actions">
-                        <span className="home-user-email">
-                            {user.email}
-                        </span>
+                        {user && (
+                            <>
+                                <span className="home-user-email">
+                                    {user.email}
+                                </span>
 
-                        <button
-                            type="button"
-                            className="nav-button"
-                            onClick={onProfile}
-                        >
-                            Profile
-                        </button>
+                                <button
+                                    type="button"
+                                    className="nav-button"
+                                    onClick={onProfile}
+                                >
+                                    Profile
+                                </button>
 
-                        <button
-                            type="button"
-                            className="nav-button logout-button"
-                            onClick={onLogout}
-                        >
-                            Log out
-                        </button>
+                                <button
+                                    type="button"
+                                    className="nav-button logout-button"
+                                    onClick={onLogout}
+                                >
+                                    Log out
+                                </button>
+                            </>
+                        )}
                     </div>
                 </nav>
             </header>
@@ -419,9 +339,7 @@ export default function LeaderboardView({
                                 className="leaderboard-choice"
                                 onClick={onShowToday}
                             >
-                                <span className="leaderboard-choice-icon">
-                                    ◷
-                                </span>
+                                <span className="leaderboard-choice-icon">◷</span>
                                 <strong>Today's leaderboard</strong>
                                 <span>
                                     Compare results from today's challenge.
@@ -433,9 +351,7 @@ export default function LeaderboardView({
                                 className="leaderboard-choice"
                                 onClick={onShowDateSelection}
                             >
-                                <span className="leaderboard-choice-icon">
-                                    ▦
-                                </span>
+                                <span className="leaderboard-choice-icon">▦</span>
                                 <strong>Select a day</strong>
                                 <span>
                                     Browse previous challenges with submitted
@@ -448,9 +364,7 @@ export default function LeaderboardView({
                                 className="leaderboard-choice"
                                 onClick={onShowAllTime}
                             >
-                                <span className="leaderboard-choice-icon">
-                                    ★
-                                </span>
+                                <span className="leaderboard-choice-icon">★</span>
                                 <strong>All-time leaderboard</strong>
                                 <span>
                                     Compare overall Daily challenge
@@ -465,9 +379,7 @@ export default function LeaderboardView({
                     <section className="leaderboard-panel">
                         <BackToMenu onClick={onBackToMenu} />
 
-                        <p className="leaderboard-eyebrow">
-                            DAILY CHALLENGES
-                        </p>
+                        <p className="leaderboard-eyebrow">DAILY CHALLENGES</p>
 
                         <h1>Select a day</h1>
 
@@ -483,9 +395,7 @@ export default function LeaderboardView({
                         )}
 
                         {datesError && (
-                            <p className="leaderboard-error">
-                                {datesError}
-                            </p>
+                            <p className="leaderboard-error">{datesError}</p>
                         )}
 
                         {!datesLoading && !datesError && (
@@ -557,9 +467,7 @@ export default function LeaderboardView({
                         </div>
 
                         {dailyError && (
-                            <p className="leaderboard-error">
-                                {dailyError}
-                            </p>
+                            <p className="leaderboard-error">{dailyError}</p>
                         )}
 
                         {!dailyLoading &&
@@ -618,9 +526,7 @@ export default function LeaderboardView({
                         </div>
 
                         {allTimeError && (
-                            <p className="leaderboard-error">
-                                {allTimeError}
-                            </p>
+                            <p className="leaderboard-error">{allTimeError}</p>
                         )}
 
                         {!allTimeLoading &&

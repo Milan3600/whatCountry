@@ -221,12 +221,18 @@ body {
 /* UNLIMITED MODE */
 
 .unlimited-button {
-    background: #58765b;
-    color: #f5f0df;
+    background: #9bb9c5;
+    color: #263b43;
+    border: 1px solid rgba(220, 235, 239, 0.35);
 }
 
 .unlimited-button:hover {
-    background: #668769;
+    background: #b0cbd4;
+}
+
+.unlimited-button:focus-visible {
+    outline: 3px solid #d5e7ec;
+    outline-offset: 4px;
 }
 
 /* TABLET AND MOBILE */

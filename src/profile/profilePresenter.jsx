@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
 import {
-    selectAuthUser
+    selectAuthUser,
+    logoutUser
 } from "../auth/authModel.js";
 
 import {
@@ -27,7 +28,8 @@ function ProfilePresenter({
     updatingDisplayName,
     displayNameUpdateError,
     requestDisplayNameUpdate,
-    clearDisplayNameUpdateError
+    clearDisplayNameUpdateError,
+    logout
 }) {
     const navigate = useNavigate();
 
@@ -108,6 +110,7 @@ function ProfilePresenter({
 
     return (
         <ProfileView
+            user={user}
             email={user.email}
             displayName={profile?.displayName ?? ""}
             stats={stats}
@@ -121,7 +124,10 @@ function ProfilePresenter({
             onCancelEditing={handleCancelEditing}
             onDisplayNameChange={setNewDisplayName}
             onSaveDisplayName={handleSaveDisplayName}
-            onBack={() => navigate("/")}
+            onHome={() => navigate("/")}
+            onLeaderboard={() => navigate("/leaderboard")}
+            onProfile={() => navigate("/profile")}
+            onLogout={logout}
         />
     );
 }
@@ -139,7 +145,8 @@ function mapStateToProps(state) {
 
 const mapDispatchToProps = {
     requestDisplayNameUpdate: displayNameUpdateRequested,
-    clearDisplayNameUpdateError: displayNameUpdateErrorCleared
+    clearDisplayNameUpdateError: displayNameUpdateErrorCleared,
+    logout: logoutUser
 };
 
 export default connect(
