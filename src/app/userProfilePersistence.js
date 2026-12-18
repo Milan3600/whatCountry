@@ -23,6 +23,7 @@ const INITIAL_STATS = {
 
 const MIN_DISPLAY_NAME_LENGTH = 3;
 const MAX_DISPLAY_NAME_LENGTH = 20;
+const USERNAME_CHANGE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 function makeSerializable(value) {
     if (value && typeof value.toDate === "function") {
@@ -50,6 +51,46 @@ function mergeStats(existingStats = {}) {
         ...INITIAL_STATS,
         ...existingStats
     };
+}
+
+function getTimestampMilliseconds(timestamp) {
+    if (!timestamp) {
+        return null;
+    }
+
+    if (typeof timestamp.toMillis === "function") {
+        return timestamp.toMillis();
+    }
+
+    if (timestamp instanceof Date) {
+        return timestamp.getTime();
+    }
+
+    if (typeof timestamp === "string") {
+        const milliseconds = Date.parse(timestamp);
+
+        return Number.isNaN(milliseconds)
+            ? null
+            : milliseconds;
+    }
+
+    return null;
+}
+
+function formatRemainingCooldown(milliseconds) {
+    const totalMinutes = Math.ceil(milliseconds / (60 * 1000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (hours > 0 && minutes > 0) {
+        return `${hours} hour(s) and ${minutes} minute(s)`;
+    }
+
+    if (hours > 0) {
+        return `${hours} hour(s)`;
+    }
+
+    return `${minutes} minute(s)`;
 }
 
 export function normalizeDisplayName(displayName) {
@@ -428,7 +469,6 @@ export async function submitDailyLeaderboardResult(
     );
 
     return runTransaction(db, async (transaction) => {
-        // Read both documents before making any writes.
         const userSnapshot = await transaction.get(userRef);
         const resultSnapshot = await transaction.get(resultRef);
 
@@ -436,7 +476,6 @@ export async function submitDailyLeaderboardResult(
             throw new Error("Your user profile could not be found.");
         }
 
-        // If this player already has a result, do not overwrite it.
         if (resultSnapshot.exists()) {
             return {
                 submitted: false,
@@ -461,6 +500,7 @@ export async function submitDailyLeaderboardResult(
             score,
             elapsedTimeMs,
             guessesUsed,
+            status: result.status,
             completedAt: serverTimestamp()
         };
 
@@ -474,6 +514,7 @@ export async function submitDailyLeaderboardResult(
 }
 
 // Change a user's display name and reserve the new name atomically.
+// A successful change starts a 24-hour cooldown.
 export async function updateDisplayName(user, newDisplayName) {
     if (!user?.uid) {
         throw new Error(
@@ -495,7 +536,39 @@ export async function updateDisplayName(user, newDisplayName) {
             throw new Error("Your user profile could not be found.");
         }
 
-        const currentDisplayName = userSnapshot.data().displayName;
+        const profile = userSnapshot.data();
+        const currentDisplayName = profile.displayName;
+
+        if (
+            typeof currentDisplayName === "string" &&
+            currentDisplayName.trim() === cleanedName
+        ) {
+            throw new Error(
+                "That is already your current username."
+            );
+        }
+
+        // Check the cooldown using the saved Firestore timestamp.
+        const lastChangeMilliseconds = getTimestampMilliseconds(
+            profile.lastUsernameChangeAt
+        );
+
+        if (lastChangeMilliseconds !== null) {
+            const elapsedMilliseconds =
+                Date.now() - lastChangeMilliseconds;
+
+            const remainingMilliseconds =
+                USERNAME_CHANGE_COOLDOWN_MS - elapsedMilliseconds;
+
+            if (remainingMilliseconds > 0) {
+                const remainingTime =
+                    formatRemainingCooldown(remainingMilliseconds);
+
+                throw new Error(
+                    `You can change your username again in ${remainingTime}.`
+                );
+            }
+        }
 
         const newUsernameRef = doc(
             db,
@@ -514,28 +587,31 @@ export async function updateDisplayName(user, newDisplayName) {
             throw new Error("That display name is already taken.");
         }
 
+        let oldUsernameRef = null;
+        let oldUsernameSnapshot = null;
+
         if (currentDisplayName) {
             const oldNormalizedName =
                 currentDisplayName.trim().toLowerCase();
 
             if (oldNormalizedName !== normalizedName) {
-                const oldUsernameRef = doc(
+                oldUsernameRef = doc(
                     db,
                     "usernames",
                     oldNormalizedName
                 );
 
-                const oldUsernameSnapshot = await transaction.get(
+                oldUsernameSnapshot = await transaction.get(
                     oldUsernameRef
                 );
-
-                if (
-                    oldUsernameSnapshot.exists() &&
-                    oldUsernameSnapshot.data().uid === user.uid
-                ) {
-                    transaction.delete(oldUsernameRef);
-                }
             }
+        }
+
+        if (
+            oldUsernameSnapshot?.exists() &&
+            oldUsernameSnapshot.data().uid === user.uid
+        ) {
+            transaction.delete(oldUsernameRef);
         }
 
         transaction.set(newUsernameRef, {
@@ -546,6 +622,7 @@ export async function updateDisplayName(user, newDisplayName) {
 
         transaction.update(userRef, {
             displayName: cleanedName,
+            lastUsernameChangeAt: serverTimestamp(),
             updatedAt: serverTimestamp()
         });
     });

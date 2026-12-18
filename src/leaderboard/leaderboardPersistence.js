@@ -5,10 +5,13 @@ import {
     getDoc,
     getDocs,
     runTransaction,
-    serverTimestamp
+    serverTimestamp,
+    writeBatch
 } from "firebase/firestore";
 
 import { db } from "../app/firebaseConfig.js";
+
+const MAX_BATCH_WRITES = 450;
 
 function validateDateKey(dateKey) {
     if (
@@ -347,4 +350,86 @@ export async function submitDailyLeaderboardResult(
             alreadySubmitted: false
         };
     });
+}
+
+// Update the display name on all historical Daily leaderboard
+// results belonging to this user. No other result fields are changed.
+export async function updateHistoricalLeaderboardDisplayName(
+    user,
+    displayName
+) {
+    if (!user?.uid) {
+        throw new Error(
+            "You must be signed in to update leaderboard usernames."
+        );
+    }
+
+    if (
+        typeof displayName !== "string" ||
+        !/^[a-zA-Z0-9_]{3,20}$/.test(displayName)
+    ) {
+        throw new Error("The new leaderboard username is invalid.");
+    }
+
+    const availableDates = await loadAvailableLeaderboardDates();
+
+    let updatedCount = 0;
+
+    // Read dates in manageable groups rather than launching
+    // an unlimited number of Firestore requests simultaneously.
+    for (
+        let start = 0;
+        start < availableDates.length;
+        start += MAX_BATCH_WRITES
+    ) {
+        const dateGroup = availableDates.slice(
+            start,
+            start + MAX_BATCH_WRITES
+        );
+
+        const resultSnapshots = await Promise.all(
+            dateGroup.map(({ dateKey }) =>
+                getDoc(
+                    doc(
+                        db,
+                        "dailyLeaderboards",
+                        dateKey,
+                        "results",
+                        user.uid
+                    )
+                )
+            )
+        );
+
+        const matchingDocuments = resultSnapshots.filter(
+            (snapshot) => snapshot.exists()
+        );
+
+        // Commit matching documents in batches of at most 450.
+        for (
+            let batchStart = 0;
+            batchStart < matchingDocuments.length;
+            batchStart += MAX_BATCH_WRITES
+        ) {
+            const matchingGroup = matchingDocuments.slice(
+                batchStart,
+                batchStart + MAX_BATCH_WRITES
+            );
+
+            const batch = writeBatch(db);
+
+            matchingGroup.forEach((snapshot) => {
+                batch.update(snapshot.ref, {
+                    displayName
+                });
+            });
+
+            await batch.commit();
+            updatedCount += matchingGroup.length;
+        }
+    }
+
+    return {
+        updatedCount
+    };
 }
