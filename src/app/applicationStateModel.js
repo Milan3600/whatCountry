@@ -35,15 +35,12 @@ import userProfileReducer, {
     profileLoaded,
     profileCleared,
     profileLoadFailed,
-
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
     unlimitedGameResultSaveFailed,
-
     dailyGameResultSaveRequested,
     dailyGameResultSaveSucceeded,
     dailyGameResultSaveFailed,
-
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
     displayNameUpdateFailed
@@ -58,6 +55,16 @@ import {
     submitDailyLeaderboardResult,
     updateDisplayName
 } from "./userProfilePersistence.js";
+
+import leaderboardReducer, {
+    leaderboardLoadRequested,
+    leaderboardLoadSucceeded,
+    leaderboardLoadFailed
+} from "../leaderboard/leaderboardModel.js";
+
+import {
+    loadDailyLeaderboard
+} from "../leaderboard/leaderboardPersistence.js";
 
 const persistenceListener = createListenerMiddleware();
 
@@ -232,7 +239,6 @@ persistenceListener.startListening({
 });
 
 // Record personal Daily statistics and submit a shared leaderboard result.
-// This also retries when a completed Daily challenge is restored.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
@@ -240,7 +246,6 @@ persistenceListener.startListening({
     ),
 
     effect: async (_, listenerApi) => {
-        // Read the original state before any asynchronous work.
         const previousState = listenerApi.getOriginalState();
         const currentState = listenerApi.getState();
 
@@ -270,7 +275,6 @@ persistenceListener.startListening({
             guessesUsed: game.guesses.length
         };
 
-        // Save personal statistics.
         listenerApi.dispatch(dailyGameResultSaveRequested());
 
         try {
@@ -302,7 +306,6 @@ persistenceListener.startListening({
             }
         }
 
-        // Submit the result to the shared leaderboard independently.
         try {
             await submitDailyLeaderboardResult(
                 user,
@@ -319,7 +322,6 @@ persistenceListener.startListening({
 });
 
 // Load saved progress after generating today's deterministic challenge.
-// If no progress exists, immediately save the initial attempt.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
 
@@ -400,8 +402,7 @@ persistenceListener.startListening({
     }
 });
 
-// Save Daily progress after guesses, hints, clue navigation,
-// and timer pause/resume actions.
+// Save Daily progress after guesses, hints, clue navigation and timer actions.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
@@ -530,12 +531,69 @@ persistenceListener.startListening({
     }
 });
 
+// Load shared leaderboard results for the selected Daily challenge.
+persistenceListener.startListening({
+    actionCreator: leaderboardLoadRequested,
+
+    effect: async (action, listenerApi) => {
+        const dateKey = action.payload;
+        const user = listenerApi.getState().auth.user;
+
+        if (!user?.uid) {
+            listenerApi.dispatch(
+                leaderboardLoadFailed({
+                    dateKey,
+                    error: "You must be signed in to view the leaderboard."
+                })
+            );
+            return;
+        }
+
+        try {
+            const results = await loadDailyLeaderboard(dateKey);
+
+            const latestState = listenerApi.getState();
+
+            // Ignore outdated results if the user or selected date changed.
+            if (
+                latestState.auth.user?.uid !== user.uid ||
+                latestState.leaderboard.dateKey !== dateKey
+            ) {
+                return;
+            }
+
+            listenerApi.dispatch(
+                leaderboardLoadSucceeded({
+                    dateKey,
+                    results
+                })
+            );
+        } catch (error) {
+            const latestState = listenerApi.getState();
+
+            if (
+                latestState.auth.user?.uid === user.uid &&
+                latestState.leaderboard.dateKey === dateKey
+            ) {
+                listenerApi.dispatch(
+                    leaderboardLoadFailed({
+                        dateKey,
+                        error: error.message ||
+                            "Could not load the leaderboard."
+                    })
+                );
+            }
+        }
+    }
+});
+
 export const store = configureStore({
     reducer: {
         countries: countryReducer,
         game: gameReducer,
         auth: authReducer,
-        userProfile: userProfileReducer
+        userProfile: userProfileReducer,
+        leaderboard: leaderboardReducer
     },
 
     middleware: (getDefaultMiddleware) =>
