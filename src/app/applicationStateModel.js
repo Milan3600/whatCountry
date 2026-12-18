@@ -71,7 +71,8 @@ import {
     loadDailyLeaderboardDetails,
     loadAvailableLeaderboardDates,
     loadAllTimeLeaderboard,
-    submitDailyLeaderboardResult
+    submitDailyLeaderboardResult,
+    updateHistoricalLeaderboardDisplayName
 } from "../leaderboard/leaderboardPersistence.js";
 
 const persistenceListener = createListenerMiddleware();
@@ -182,7 +183,8 @@ persistenceListener.startListening({
     }
 });
 
-// Update and reserve a user's display name through Firestore.
+// Update the profile username and synchronize historical
+// Daily leaderboard entries for that user.
 persistenceListener.startListening({
     actionCreator: displayNameUpdateRequested,
 
@@ -206,9 +208,25 @@ persistenceListener.startListening({
 
             const latestUser = listenerApi.getState().auth.user;
 
-            if (latestUser?.uid === user.uid) {
-                listenerApi.dispatch(
-                    displayNameUpdateSucceeded(savedDisplayName)
+            if (latestUser?.uid !== user.uid) {
+                return;
+            }
+
+            // The profile username has been saved successfully.
+            listenerApi.dispatch(
+                displayNameUpdateSucceeded(savedDisplayName)
+            );
+
+            // Update this user's previous Daily leaderboard entries.
+            try {
+                await updateHistoricalLeaderboardDisplayName(
+                    user,
+                    savedDisplayName
+                );
+            } catch (historyError) {
+                console.error(
+                    "Username changed, but historical leaderboard entries could not all be updated:",
+                    historyError
                 );
             }
         } catch (error) {
