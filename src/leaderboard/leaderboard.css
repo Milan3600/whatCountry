@@ -1,129 +1,356 @@
 
 .leaderboard-page {
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 24px;
-    background: #f5f7fa;
-    font-family: Arial, sans-serif;
-    box-sizing: border-box;
+    color: #f1eee3;
 }
 
-.leaderboard-card {
+.leaderboard-content {
+    width: min(1100px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 28px 0 64px;
+}
+
+.leaderboard-home-link,
+.leaderboard-back-link {
+    display: inline-block;
+    padding: 8px 0;
+    border: none;
+    background: transparent;
+    color: #d7cba8;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.leaderboard-home-link {
+    margin-bottom: 18px;
+}
+
+.leaderboard-home-link:hover,
+.leaderboard-back-link:hover {
+    color: #fff4d4;
+    text-decoration: underline;
+}
+
+.leaderboard-panel {
     width: 100%;
-    max-width: 1000px;
     padding: 36px;
-    border-radius: 16px;
-    background: white;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(220, 210, 175, 0.2);
+    border-radius: 18px;
+    background: rgba(12, 25, 19, 0.78);
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
 }
 
-.leaderboard-card h1 {
+.leaderboard-panel h1 {
+    margin: 8px 0 12px;
+    color: #f1eee3;
     text-align: center;
-    margin-top: 0;
+    font-size: clamp(28px, 4vw, 38px);
+}
+
+.leaderboard-eyebrow {
+    margin: 12px 0 0;
+    color: #c6c5b5;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
 }
 
 .leaderboard-description {
+    max-width: 650px;
+    margin: 0 auto 30px;
+    color: #c6c5b5;
     text-align: center;
-    color: #666;
-    margin-bottom: 28px;
+    line-height: 1.6;
 }
 
-.leaderboard-date {
+.leaderboard-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 36px;
+}
+
+.leaderboard-choice {
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 24px;
+    border: 1px solid rgba(215, 203, 168, 0.35);
+    border-radius: 14px;
+    background: rgba(52, 75, 59, 0.65);
+    color: #f1eee3;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        background 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.leaderboard-choice:hover {
+    transform: translateY(-3px);
+    border-color: #d7cba8;
+    background: rgba(88, 118, 91, 0.8);
+}
+
+.leaderboard-choice strong {
+    font-size: 18px;
+}
+
+.leaderboard-choice > span:last-child {
+    color: #d1d1c2;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.leaderboard-choice-icon {
+    color: #d7cba8;
+    font-size: 28px;
+}
+
+.leaderboard-date-picker {
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 30px auto 10px;
+}
+
+.leaderboard-date-picker label {
+    color: #e4dfcd;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.leaderboard-date-picker select {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid rgba(215, 203, 168, 0.55);
+    border-radius: 9px;
+    background: #f1eee3;
+    color: #28372a;
+    font: inherit;
+    font-size: 15px;
+}
+
+.leaderboard-date-picker select:focus {
+    outline: 2px solid #d7cba8;
+    outline-offset: 2px;
+}
+
+.leaderboard-status,
+.leaderboard-empty {
+    padding: 28px 16px;
+    color: #c6c5b5;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.leaderboard-error {
+    margin: 18px 0;
+    color: #f0b5a5;
+    text-align: center;
+}
+
+.leaderboard-date-heading {
+    margin: 0 0 22px;
+    color: #d7cba8;
+    text-align: center;
+    font-size: 17px;
+}
+
+.leaderboard-country {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 12px;
-    margin-bottom: 16px;
+    margin: 0 auto 26px;
+    padding: 16px;
+    border: 1px solid rgba(215, 203, 168, 0.28);
+    border-radius: 10px;
+    background: rgba(52, 75, 59, 0.55);
 }
 
-.leaderboard-date label {
-    font-weight: bold;
+.leaderboard-country-label {
+    color: #c6c5b5;
+    font-size: 14px;
 }
 
-.leaderboard-date input {
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 15px;
+.leaderboard-country strong {
+    color: #f1eee3;
+    font-size: 17px;
 }
 
-.leaderboard-actions {
+.leaderboard-toolbar {
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 18px 0;
 }
 
-.leaderboard-card button {
-    padding: 12px 18px;
-    border: none;
+.leaderboard-toolbar p {
+    margin: 0;
+    color: #c6c5b5;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.leaderboard-button {
+    flex-shrink: 0;
+    padding: 10px 18px;
+    border: 1px solid rgba(215, 203, 168, 0.55);
     border-radius: 8px;
-    background: #24552c;
-    color: white;
-    font-size: 15px;
+    background: #d7cba8;
+    color: #28372a;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.leaderboard-card button:disabled {
-    opacity: 0.5;
+.leaderboard-button:hover {
+    background: #e7dcc0;
+}
+
+.leaderboard-button:disabled {
+    opacity: 0.55;
     cursor: not-allowed;
 }
 
 .leaderboard-grid {
     width: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(215, 203, 168, 0.3);
+    border-radius: 10px;
+    background: #f1eee3;
+    color: #28372a;
 }
 
-.leaderboard-current-user {
-    background-color: #e8f2e9 !important;
-    font-weight: bold;
+.leaderboard-grid .MuiDataGrid-root {
+    border: none;
+    color: #28372a;
+    font-family: inherit;
 }
 
-.leaderboard-current-user:hover {
-    background-color: #dcebdd !important;
+.leaderboard-grid .MuiDataGrid-columnHeaders {
+    border-bottom: 1px solid #c9c1a8;
+    background: #d7cba8;
+    color: #28372a;
+    font-weight: 700;
 }
 
-.leaderboard-error {
-    color: #b42318;
-    margin: 16px 0;
+.leaderboard-grid .MuiDataGrid-columnHeaderTitle {
+    font-weight: 700;
 }
 
-.leaderboard-empty {
-    text-align: center;
-    color: #666;
-    padding: 24px 12px;
+.leaderboard-grid .MuiDataGrid-cell {
+    border-bottom: 1px solid #ded8c7;
 }
 
-.leaderboard-note {
-    margin-top: 16px;
-    color: #666;
+.leaderboard-grid .MuiDataGrid-row:nth-of-type(even) {
+    background: #e9e5d8;
+}
+
+.leaderboard-grid .MuiDataGrid-row:hover {
+    background: #ded9c8;
+}
+
+.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user {
+    background: #d4dfc9 !important;
+    color: #24382e;
+    font-weight: 700;
+}
+
+.leaderboard-grid .MuiDataGrid-row.leaderboard-current-user:hover {
+    background: #c5d5b8 !important;
+}
+
+/* Remove cell and header focus outlines. */
+.leaderboard-grid .MuiDataGrid-cell:focus,
+.leaderboard-grid .MuiDataGrid-cell:focus-within,
+.leaderboard-grid .MuiDataGrid-columnHeader:focus,
+.leaderboard-grid .MuiDataGrid-columnHeader:focus-within {
+    outline: none !important;
+}
+
+.leaderboard-grid .MuiDataGrid-cell:focus-within {
+    box-shadow: none !important;
+}
+
+.leaderboard-grid .MuiDataGrid-footerContainer {
+    border-top: 1px solid #c9c1a8;
+    color: #28372a;
+}
+
+.leaderboard-grid .MuiTablePagination-root {
+    color: #28372a;
+}
+
+.leaderboard-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    margin: 14px 0 0;
+    color: #c6c5b5;
     font-size: 13px;
-    line-height: 1.5;
 }
 
-.leaderboard-card .leaderboard-back-button {
-    width: 100%;
-    margin-top: 24px;
-    padding: 13px;
-    font-size: 16px;
+.leaderboard-legend-swatch {
+    width: 13px;
+    height: 13px;
+    display: inline-block;
+    border-radius: 3px;
+    background: #d4dfc9;
+    border: 1px solid #aebd9f;
+}
+
+@media (max-width: 800px) {
+    .leaderboard-choice-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .leaderboard-choice {
+        min-height: 140px;
+    }
+
+    .leaderboard-panel {
+        padding: 26px 20px;
+    }
+
+    .leaderboard-grid {
+        overflow-x: auto;
+    }
 }
 
 @media (max-width: 600px) {
-    .leaderboard-page {
-        padding: 16px;
+    .leaderboard-content {
+        width: calc(100% - 24px);
+        padding-top: 18px;
     }
 
-    .leaderboard-card {
-        padding: 20px;
+    .leaderboard-panel {
+        padding: 22px 14px;
     }
 
-    .leaderboard-date {
+    .leaderboard-toolbar {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .leaderboard-date input {
-        width: 100%;
-        box-sizing: border-box;
+    .leaderboard-country {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .leaderboard-legend {
+        justify-content: flex-start;
     }
 }
