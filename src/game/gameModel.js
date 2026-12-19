@@ -56,6 +56,40 @@ function getCountryNames(country) {
         .map(normalizeGuess);
 }
 
+// Checks exact names, aliases and country codes first.
+// If none match, checks whether the guess appears within
+// the official country name.
+function findMatchedCountry(guess, countries) {
+    const normalizedGuess = normalizeGuess(guess);
+
+    // Exact matches have priority.
+    const exactMatch = countries.find((country) => {
+        const exactNames = getCountryNames(country);
+
+        const countryCodes = [
+            country.code,
+            country.code3
+        ]
+            .filter(Boolean)
+            .map(normalizeGuess);
+
+        return (
+            exactNames.includes(normalizedGuess) ||
+            countryCodes.includes(normalizedGuess)
+        );
+    });
+
+    if (exactMatch) {
+        return exactMatch;
+    }
+
+    // Allow common shortened names contained within
+    // the official country name.
+    return countries.find((country) =>
+        normalizeGuess(country.name).includes(normalizedGuess)
+    ) ?? null;
+}
+
 // Calculates the minimum number of single-character edits needed
 // to transform one string into another.
 function getEditDistance(first, second) {
@@ -92,7 +126,8 @@ function getEditDistance(first, second) {
 }
 
 // Suggests a country only when there is one clear, close match.
-// Typo suggestions compare official country names only.
+// Compares the guess against individual words in official names
+// as well as the complete official name.
 function getSuggestedCountryName(guess, countries) {
     const normalizedGuess = normalizeGuess(guess);
 
@@ -109,9 +144,15 @@ function getSuggestedCountryName(guess, countries) {
     for (const country of countries) {
         const officialName = normalizeGuess(country.name);
 
-        const distance = getEditDistance(
-            normalizedGuess,
-            officialName
+        const nameParts = [
+            officialName,
+            ...officialName.split(" ")
+        ];
+
+        const distance = Math.min(
+            ...nameParts.map((part) =>
+                getEditDistance(normalizedGuess, part)
+            )
         );
 
         if (distance < bestDistance) {
@@ -432,9 +473,9 @@ const gameSlice = createSlice({
 
             const normalizedGuess = normalizeGuess(cleanedGuess);
 
-            const matchedCountry = state.eligibleCountries.find(
-                (country) =>
-                    getCountryNames(country).includes(normalizedGuess)
+            const matchedCountry = findMatchedCountry(
+                normalizedGuess,
+                state.eligibleCountries
             );
 
             if (!matchedCountry) {
