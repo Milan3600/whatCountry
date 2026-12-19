@@ -169,7 +169,9 @@ const authSlice = createSlice({
     initialState: {
         user: undefined,
         loading: false,
-        error: null
+        error: null,
+        notification: null,
+        notificationId: 0
     },
 
     reducers: {
@@ -181,6 +183,10 @@ const authSlice = createSlice({
 
         clearAuthError: (state) => {
             state.error = null;
+        },
+
+        dismissAuthNotification: (state) => {
+            state.notification = null;
         }
     },
 
@@ -204,6 +210,12 @@ const authSlice = createSlice({
             })
             .addCase(loginUser.fulfilled, (state) => {
                 state.loading = false;
+                state.notificationId += 1;
+                state.notification = {
+                    id: state.notificationId,
+                    type: "success",
+                    message: "Login successful!"
+                };
             })
             .addCase(loginUser.rejected, (state, action) => {
                 state.loading = false;
@@ -227,6 +239,12 @@ const authSlice = createSlice({
             })
             .addCase(logoutUser.fulfilled, (state) => {
                 state.loading = false;
+                state.notificationId += 1;
+                state.notification = {
+                    id: state.notificationId,
+                    type: "success",
+                    message: "You have logged out successfully."
+                };
             })
             .addCase(logoutUser.rejected, (state, action) => {
                 state.loading = false;
@@ -237,12 +255,15 @@ const authSlice = createSlice({
 
 export const {
     authUserChanged,
-    clearAuthError
+    clearAuthError,
+    dismissAuthNotification
 } = authSlice.actions;
 
 export const selectAuthUser = (state) => state.auth.user;
 export const selectAuthLoading = (state) => state.auth.loading;
 export const selectAuthError = (state) => state.auth.error;
+export const selectAuthNotification = (state) =>
+    state.auth.notification;
 
 export function startAuthListener() {
     return (dispatch) => {
