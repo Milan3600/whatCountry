@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import "./game.css";
 
@@ -78,6 +79,7 @@ export default function GameView({
 }) {
     const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
     const [suggestionsMaxHeight, setSuggestionsMaxHeight] = useState(220);
+    const [dropdownOpen, setDropdownOpen] = useState(true);
 
     const guessInputWrapperRef = useRef(null);
 
@@ -87,6 +89,28 @@ export default function GameView({
     const pageClass = isDaily
         ? "game-page game-page-daily"
         : "game-page game-page-unlimited";
+
+    // Close the dropdown when clicking outside the input and suggestions.
+    useEffect(() => {
+        if (!dropdownOpen || countrySuggestions.length === 0) {
+            return;
+        }
+
+        function handleOutsideClick(event) {
+            if (
+                guessInputWrapperRef.current &&
+                !guessInputWrapperRef.current.contains(event.target)
+            ) {
+                setDropdownOpen(false);
+            }
+        }
+
+        document.addEventListener("pointerdown", handleOutsideClick);
+
+        return () => {
+            document.removeEventListener("pointerdown", handleOutsideClick);
+        };
+    }, [dropdownOpen, countrySuggestions.length]);
 
     // Keep the suggestions dropdown below the input and within the viewport.
     useEffect(() => {
@@ -581,17 +605,24 @@ export default function GameView({
                             <input
                                 type="text"
                                 value={currentGuess}
-                                onChange={(event) =>
-                                    onGuessChange(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    onGuessChange(event.target.value);
+                                    setDropdownOpen(true);
+                                }}
+                                onFocus={() => setDropdownOpen(true)}
                                 placeholder="Start typing a country..."
                                 aria-label="Your country guess"
                                 aria-autocomplete="list"
+                                aria-expanded={
+                                    dropdownOpen && countrySuggestions.length > 0
+                                }
+                                aria-controls="country-suggestions"
                                 autoComplete="off"
                             />
 
-                            {countrySuggestions.length > 0 && (
+                            {dropdownOpen && countrySuggestions.length > 0 && (
                                 <ul
+                                    id="country-suggestions"
                                     className="country-suggestions"
                                     style={{
                                         maxHeight: `${suggestionsMaxHeight}px`
