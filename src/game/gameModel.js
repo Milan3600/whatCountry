@@ -56,6 +56,84 @@ function getCountryNames(country) {
         .map(normalizeGuess);
 }
 
+// Calculates the minimum number of single-character edits needed
+// to transform one string into another.
+function getEditDistance(first, second) {
+    const rows = first.length + 1;
+    const columns = second.length + 1;
+
+    const distances = Array.from(
+        { length: rows },
+        () => Array(columns).fill(0)
+    );
+
+    for (let i = 0; i < rows; i++) {
+        distances[i][0] = i;
+    }
+
+    for (let j = 0; j < columns; j++) {
+        distances[0][j] = j;
+    }
+
+    for (let i = 1; i < rows; i++) {
+        for (let j = 1; j < columns; j++) {
+            const substitutionCost =
+                first[i - 1] === second[j - 1] ? 0 : 1;
+
+            distances[i][j] = Math.min(
+                distances[i - 1][j] + 1,
+                distances[i][j - 1] + 1,
+                distances[i - 1][j - 1] + substitutionCost
+            );
+        }
+    }
+
+    return distances[first.length][second.length];
+}
+
+// Suggests a country only when there is one clear, close match.
+// Typo suggestions compare official country names only.
+function getSuggestedCountryName(guess, countries) {
+    const normalizedGuess = normalizeGuess(guess);
+
+    if (normalizedGuess.length < 4) {
+        return null;
+    }
+
+    const maximumDistance = normalizedGuess.length <= 5 ? 1 : 2;
+
+    let bestMatch = null;
+    let bestDistance = Infinity;
+    let hasTie = false;
+
+    for (const country of countries) {
+        const officialName = normalizeGuess(country.name);
+
+        const distance = getEditDistance(
+            normalizedGuess,
+            officialName
+        );
+
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            bestMatch = country;
+            hasTie = false;
+        } else if (distance === bestDistance) {
+            hasTie = true;
+        }
+    }
+
+    if (
+        bestDistance > maximumDistance ||
+        hasTie ||
+        !bestMatch
+    ) {
+        return null;
+    }
+
+    return bestMatch.name;
+}
+
 function calculateScore(wrongGuesses, elapsedTimeMs, hintPenalty) {
     const elapsedIntervals = Math.floor(
         Math.max(0, elapsedTimeMs) / 10000
@@ -360,8 +438,15 @@ const gameSlice = createSlice({
             );
 
             if (!matchedCountry) {
-                state.guessError =
-                    "Please enter a valid UN member country.";
+                const suggestedCountry = getSuggestedCountryName(
+                    cleanedGuess,
+                    state.eligibleCountries
+                );
+
+                state.guessError = suggestedCountry
+                    ? `Did you mean ${suggestedCountry}?`
+                    : "Please enter a valid UN member country.";
+
                 state.guessFeedback = null;
                 return;
             }
