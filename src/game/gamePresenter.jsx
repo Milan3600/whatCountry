@@ -47,15 +47,20 @@ function normalizeText(value) {
 }
 
 function countryMatchesInput(country, input) {
-    const searchableNames = [
-        country.name,
+    // Official country names are matched by prefix.
+    if (normalizeText(country.name).startsWith(input)) {
+        return true;
+    }
+
+    // Country codes and alternative spellings are matched exactly.
+    const exactMatches = [
         country.code,
         country.code3,
         ...(country.altSpellings ?? [])
     ];
 
-    return searchableNames.some((value) =>
-        normalizeText(value).startsWith(input)
+    return exactMatches.some(
+        (value) => normalizeText(value) === input
     );
 }
 
