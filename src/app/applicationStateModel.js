@@ -51,11 +51,14 @@ import userProfileReducer, {
 import {
     loadOrCreateUserProfile,
     saveUnlimitedGameResult,
-    loadDailyGameProgress,
-    saveDailyGameProgress,
     recordDailyGameResult,
     updateDisplayName
 } from "../profile/profilePersistence.js";
+
+import {
+    loadDailyGameProgress,
+    saveDailyGameProgress
+} from "../game/dailyGamePersistence.js";
 
 import leaderboardReducer, {
     leaderboardLoadRequested,
