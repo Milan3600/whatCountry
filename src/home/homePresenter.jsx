@@ -7,7 +7,9 @@ import HomeView from "./homeView.jsx";
 
 import {
     logoutUser,
-    selectAuthUser
+    selectAuthUser,
+    selectAuthNotification,
+    dismissAuthNotification
 } from "../auth/authModel.js";
 
 import {
@@ -45,10 +47,12 @@ function formatDailyCountdown(timestamp) {
 
 function HomePresenter({
     user,
+    notification,
     dailyStatus,
     dailyStatusLoading,
     dailyStatusError,
     logout,
+    dismissNotification,
     requestDailyStatus
 }) {
     const navigate = useNavigate();
@@ -175,6 +179,8 @@ function HomePresenter({
     return (
         <HomeView
             user={user}
+            notification={notification}
+            onDismissNotification={dismissNotification}
             dailyButtonText={dailyButtonText}
             dailyDescription={dailyDescription}
             dailyDisabled={dailyDisabled}
@@ -191,6 +197,7 @@ function HomePresenter({
 function mapStateToProps(state) {
     return {
         user: selectAuthUser(state),
+        notification: selectAuthNotification(state),
         dailyStatus: state.game.dailyHomeStatus,
         dailyStatusLoading: state.game.dailyHomeStatusLoading,
         dailyStatusError: state.game.dailyHomeStatusError
@@ -200,6 +207,9 @@ function mapStateToProps(state) {
 function mapDispatchToProps(dispatch) {
     return {
         logout: () => dispatch(logoutUser()),
+
+        dismissNotification: () =>
+            dispatch(dismissAuthNotification()),
 
         requestDailyStatus: (dateKey) =>
             dispatch(dailyHomeStatusRequested(dateKey))
