@@ -252,6 +252,7 @@ export default function LeaderboardView({
     rows,
     allTimeRows,
     countryName,
+    personalChallengeStatus,
     availableDates,
     dailyLoading,
     dailyError,
@@ -271,6 +272,9 @@ export default function LeaderboardView({
     onLogout
 }) {
     const isDailyView = view === "today" || view === "daily";
+    const isPastChallenge = dateKey < todayDateKey;
+    const hasSkippedChallenge =
+        isPastChallenge && personalChallengeStatus === "skipped";
 
     return (
         <main className="home-page leaderboard-page">
@@ -435,20 +439,33 @@ export default function LeaderboardView({
                                 <strong>{countryName}</strong>
                             ) : (
                                 <span className="leaderboard-hidden-country">
-                                    <strong>Hidden</strong>
+                                    <strong>
+                                        {isPastChallenge ? "Unavailable" : "Hidden"}
+                                    </strong>
 
-                                    <span
-                                        className="leaderboard-hidden-tooltip"
-                                        data-tooltip="You must complete today's Daily Challenge to reveal the mystery country."
-                                        aria-label="You must complete today's Daily Challenge to reveal the mystery country."
-                                        role="note"
-                                        tabIndex={0}
-                                    >
-                                        ?
-                                    </span>
+                                    {!isPastChallenge && (
+                                        <span
+                                            className="leaderboard-hidden-tooltip"
+                                            data-tooltip="Complete today's Daily Challenge to reveal the mystery country."
+                                            aria-label="Complete today's Daily Challenge to reveal the mystery country."
+                                            role="note"
+                                            tabIndex={0}
+                                        >
+                                            ?
+                                        </span>
+                                    )}
                                 </span>
                             )}
                         </div>
+
+                        {hasSkippedChallenge && (
+                            <p
+                                className="leaderboard-skipped-status"
+                                role="status"
+                            >
+                                You did not complete this challenge.
+                            </p>
+                        )}
 
                         <div className="leaderboard-toolbar">
                             <p>

@@ -10,6 +10,7 @@ import {
     selectLeaderboardDate,
     selectLeaderboardResults,
     selectLeaderboardCountryName,
+    selectLeaderboardPersonalChallengeStatus,
     selectLeaderboardLoading,
     selectLeaderboardError,
     selectAvailableLeaderboardDates,
@@ -59,6 +60,7 @@ function LeaderboardPresenter({
     dateKey,
     results,
     countryName,
+    personalChallengeStatus,
     dailyLoading,
     dailyError,
     availableDates,
@@ -171,6 +173,7 @@ function LeaderboardPresenter({
             rows={dailyRows}
             allTimeRows={allTimeRows}
             countryName={countryName}
+            personalChallengeStatus={personalChallengeStatus}
             availableDates={availableDates}
             dailyLoading={dailyLoading}
             dailyError={dailyError}
@@ -201,6 +204,8 @@ function mapStateToProps(state) {
         dateKey: selectLeaderboardDate(state),
         results: selectLeaderboardResults(state),
         countryName: selectLeaderboardCountryName(state),
+        personalChallengeStatus:
+            selectLeaderboardPersonalChallengeStatus(state),
         dailyLoading: selectLeaderboardLoading(state),
         dailyError: selectLeaderboardError(state),
 

@@ -664,3 +664,11 @@
         font-size: 18px;
     }
 }
+
+
+.leaderboard-skipped-status {
+    margin: 8px 0 18px;
+    color: #b3261e;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
