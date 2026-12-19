@@ -378,7 +378,8 @@ const gameSlice = createSlice({
             state.guessError = null;
             state.guessFeedback = null;
 
-            state.guesses.push(cleanedGuess);
+            // Store the official country name, not the entered alias or code.
+            state.guesses.push(matchedCountry.name);
             state.guessedCountryCodes.push(matchedCountry.code);
 
             const endTime = Number.isFinite(submittedAt)
