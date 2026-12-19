@@ -1,4 +1,3 @@
-
 /* Main page */
 
 .game-page {
@@ -189,6 +188,7 @@ button.game-home-link {
 
 .guess-input-wrapper {
     position: relative;
+    z-index: 3;
     flex: 1;
     min-width: 0;
 }
@@ -210,14 +210,22 @@ button.game-home-link {
 
 /* Autocomplete */
 
+.game-guess {
+    position: relative;
+    z-index: 2;
+}
+
 .country-suggestions {
     position: absolute;
     z-index: 10;
     top: calc(100% + 4px);
+    bottom: auto;
     left: 0;
     right: 0;
     max-height: 220px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
     list-style: none;
     margin: 0;
     padding: 6px;

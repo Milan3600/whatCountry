@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./game.css";
 
 // Displays a silhouette with its own loading and error state.
@@ -78,6 +77,9 @@ export default function GameView({
     elapsedTime
 }) {
     const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
+    const [suggestionsMaxHeight, setSuggestionsMaxHeight] = useState(220);
+
+    const guessInputWrapperRef = useRef(null);
 
     const formattedTime = formatElapsedTime(elapsedTime);
     const isDaily = mode === "daily";
@@ -85,6 +87,41 @@ export default function GameView({
     const pageClass = isDaily
         ? "game-page game-page-daily"
         : "game-page game-page-unlimited";
+
+    // Keep the suggestions dropdown below the input and within the viewport.
+    useEffect(() => {
+        if (countrySuggestions.length === 0) {
+            setSuggestionsMaxHeight(220);
+            return;
+        }
+
+        const updateSuggestionsHeight = () => {
+            const wrapper = guessInputWrapperRef.current;
+
+            if (!wrapper) return;
+
+            const rect = wrapper.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+
+            setSuggestionsMaxHeight(
+                Math.max(0, Math.min(220, spaceBelow))
+            );
+        };
+
+        updateSuggestionsHeight();
+
+        window.addEventListener("resize", updateSuggestionsHeight);
+        window.addEventListener("scroll", updateSuggestionsHeight, true);
+
+        return () => {
+            window.removeEventListener("resize", updateSuggestionsHeight);
+            window.removeEventListener(
+                "scroll",
+                updateSuggestionsHeight,
+                true
+            );
+        };
+    }, [countrySuggestions.length]);
 
     // Country-data and game-loading screens.
     if (
@@ -537,7 +574,10 @@ export default function GameView({
                     </div>
 
                     <form className="guess-form" onSubmit={onSubmitGuess}>
-                        <div className="guess-input-wrapper">
+                        <div
+                            className="guess-input-wrapper"
+                            ref={guessInputWrapperRef}
+                        >
                             <input
                                 type="text"
                                 value={currentGuess}
@@ -551,7 +591,12 @@ export default function GameView({
                             />
 
                             {countrySuggestions.length > 0 && (
-                                <ul className="country-suggestions">
+                                <ul
+                                    className="country-suggestions"
+                                    style={{
+                                        maxHeight: `${suggestionsMaxHeight}px`
+                                    }}
+                                >
                                     {countrySuggestions.map((country) => (
                                         <li key={country}>
                                             <button
