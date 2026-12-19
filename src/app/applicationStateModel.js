@@ -6,11 +6,13 @@ import {
 } from "@reduxjs/toolkit";
 
 import countryReducer, {
-    loadCountries
+    loadCountries,
+    selectUNMemberCountries
 } from "../country/countryModel.js";
 
 import gameReducer, {
     startDailyGame,
+    getDailyMysteryCountry,
     submitGuess,
     setActiveClue,
     revealNeighbourOutlines,
@@ -114,7 +116,7 @@ function getDailyProgress(game) {
 persistenceListener.startListening({
     actionCreator: registerUser.pending,
 
-    effect: (action, listenerApi) => {
+    effect: (action) => {
         registrationsInProgress.add(action.meta.requestId);
     }
 });
@@ -596,8 +598,12 @@ persistenceListener.startListening({
 });
 
 // Load public leaderboard results and the signed-in user's private
-// Daily progress. Only reveal the country if their own challenge
-// for the selected date has been completed.
+// Daily progress.
+//
+// Today's mystery country is revealed only to players who completed
+// their own challenge. For past dates, calculate the deterministic
+// country from the date so it can be revealed to everyone, including
+// players who did not take part.
 persistenceListener.startListening({
     actionCreator: leaderboardLoadRequested,
 
@@ -632,19 +638,42 @@ persistenceListener.startListening({
                 return;
             }
 
+            const todayDateKey = new Date()
+                .toISOString()
+                .slice(0, 10);
+
             const completed =
                 ownProgress?.status === "won" ||
                 ownProgress?.status === "lost";
 
-            const mysteryCountry = completed
-                ? ownProgress.mysteryCountry
-                : null;
+            let mysteryCountry = null;
+            let personalChallengeStatus = null;
+
+            if (dateKey < todayDateKey) {
+                const state = listenerApi.getState();
+                const memberCountries = selectUNMemberCountries(state);
+                const allCountries = state.countries.countries;
+
+                mysteryCountry = getDailyMysteryCountry(
+                    memberCountries,
+                    dateKey,
+                    allCountries
+                );
+
+                personalChallengeStatus = completed
+                    ? "completed"
+                    : "skipped";
+            } else if (dateKey === todayDateKey && completed) {
+                mysteryCountry = ownProgress.mysteryCountry;
+                personalChallengeStatus = "completed";
+            }
 
             listenerApi.dispatch(
                 leaderboardLoadSucceeded({
                     ...details,
                     countryName: mysteryCountry?.name ?? null,
-                    countryCode: mysteryCountry?.code ?? null
+                    countryCode: mysteryCountry?.code ?? null,
+                    personalChallengeStatus
                 })
             );
         } catch (error) {

@@ -26,11 +26,8 @@ const initialState = {
     scoreBreakdown: null,
     startedAt: null,
     endedAt: null,
-
-    // Daily timer: accumulated time and the start of the active session.
     elapsedTimeMs: 0,
     timerStartedAt: null,
-
     dailyProgressLoaded: false,
     dailyProgressError: null,
     dailyHomeStatus: "unknown",
@@ -118,6 +115,74 @@ function canStartGame(getState) {
     return getState().game.status !== "loading";
 }
 
+// Returns the deterministic Daily country and its clues for a UTC date.
+// This is also used to reveal the country for expired challenges.
+export function getDailyMysteryCountry(
+    countries,
+    dateKey,
+    allCountries
+) {
+    if (
+        !Array.isArray(countries) ||
+        countries.length === 0 ||
+        typeof dateKey !== "string"
+    ) {
+        return null;
+    }
+
+    const candidateCountries = countries
+        .filter(isValidCountry)
+        .slice()
+        .sort((a, b) => {
+            if (a.code < b.code) return -1;
+            if (a.code > b.code) return 1;
+            return 0;
+        });
+
+    if (candidateCountries.length === 0) {
+        return null;
+    }
+
+    const countryRandom = createSeededRandom(
+        `what-country-daily-country:${dateKey}`
+    );
+
+    const startingIndex = Math.floor(
+        countryRandom() * candidateCountries.length
+    );
+
+    const clueCountries = Array.isArray(allCountries)
+        ? allCountries
+        : countries;
+
+    for (
+        let offset = 0;
+        offset < candidateCountries.length;
+        offset++
+    ) {
+        const index =
+            (startingIndex + offset) % candidateCountries.length;
+
+        const country = candidateCountries[index];
+
+        const clueRandom = createSeededRandom(
+            `what-country-daily-clues:${dateKey}:${country.code}`
+        );
+
+        const clues = generateClues(
+            country,
+            clueCountries,
+            clueRandom
+        );
+
+        if (clues.length >= 5) {
+            return { country, clues };
+        }
+    }
+
+    return null;
+}
+
 // Unlimited Mode: choose a random country and random clues.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
@@ -171,68 +236,26 @@ export const startDailyGame = createAsyncThunk(
 
         const dateKey = new Date().toISOString().slice(0, 10);
 
-        const candidateCountries = countries
-            .filter(isValidCountry)
-            .slice()
-            .sort((a, b) => {
-                if (a.code < b.code) return -1;
-                if (a.code > b.code) return 1;
-                return 0;
-            });
+        const dailyChallenge = getDailyMysteryCountry(
+            countries,
+            dateKey,
+            allCountries
+        );
 
-        if (candidateCountries.length === 0) {
+        if (!dailyChallenge) {
             return rejectWithValue(
-                "No eligible countries are available."
+                "No eligible countries with enough clues are available."
             );
         }
 
-        const countryRandom = createSeededRandom(
-            `what-country-daily-country:${dateKey}`
-        );
-
-        const startingIndex = Math.floor(
-            countryRandom() * candidateCountries.length
-        );
-
-        const clueCountries = Array.isArray(allCountries)
-            ? allCountries
-            : countries;
-
-        for (
-            let offset = 0;
-            offset < candidateCountries.length;
-            offset++
-        ) {
-            const index =
-                (startingIndex + offset) % candidateCountries.length;
-
-            const country = candidateCountries[index];
-
-            const clueRandom = createSeededRandom(
-                `what-country-daily-clues:${dateKey}:${country.code}`
-            );
-
-            const clues = generateClues(
-                country,
-                clueCountries,
-                clueRandom
-            );
-
-            if (clues.length >= 5) {
-                return {
-                    mode: "daily",
-                    dateKey,
-                    mysteryCountry: country,
-                    clues,
-                    eligibleCountries: countries,
-                    startedAt: Date.now()
-                };
-            }
-        }
-
-        return rejectWithValue(
-            "No eligible countries with enough clues are available."
-        );
+        return {
+            mode: "daily",
+            dateKey,
+            mysteryCountry: dailyChallenge.country,
+            clues: dailyChallenge.clues,
+            eligibleCountries: countries,
+            startedAt: Date.now()
+        };
     },
     {
         condition: (_, { getState }) => canStartGame(getState)
@@ -452,7 +475,6 @@ const gameSlice = createSlice({
             }
         },
 
-        // Start or resume the Daily timer when the game page is active.
         resumeDailyTimer: (state, action) => {
             if (
                 state.mode === "daily" &&
@@ -466,7 +488,6 @@ const gameSlice = createSlice({
             }
         },
 
-        // Accumulate the active session and pause the Daily timer.
         pauseDailyTimer: (state, action) => {
             if (
                 state.mode !== "daily" ||

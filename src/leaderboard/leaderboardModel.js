@@ -13,6 +13,7 @@ const initialState = {
     results: [],
     countryName: null,
     countryCode: null,
+    personalChallengeStatus: null,
     dailyLoading: false,
     dailyError: null,
 
@@ -62,6 +63,7 @@ const leaderboardSlice = createSlice({
             state.results = [];
             state.countryName = null;
             state.countryCode = null;
+            state.personalChallengeStatus = null;
         },
 
         leaderboardLoadSucceeded: (state, action) => {
@@ -72,6 +74,8 @@ const leaderboardSlice = createSlice({
             state.results = action.payload.results;
             state.countryName = action.payload.countryName ?? null;
             state.countryCode = action.payload.countryCode ?? null;
+            state.personalChallengeStatus =
+                action.payload.personalChallengeStatus ?? null;
             state.dailyLoading = false;
             state.dailyError = null;
         },
@@ -86,6 +90,7 @@ const leaderboardSlice = createSlice({
             state.results = [];
             state.countryName = null;
             state.countryCode = null;
+            state.personalChallengeStatus = null;
         },
 
         // Change the selected challenge date.
@@ -94,6 +99,7 @@ const leaderboardSlice = createSlice({
             state.results = [];
             state.countryName = null;
             state.countryCode = null;
+            state.personalChallengeStatus = null;
             state.dailyError = null;
         },
 
@@ -149,6 +155,9 @@ export const selectLeaderboardCountryName = (state) =>
 
 export const selectLeaderboardCountryCode = (state) =>
     state.leaderboard.countryCode;
+
+export const selectLeaderboardPersonalChallengeStatus = (state) =>
+    state.leaderboard.personalChallengeStatus;
 
 export const selectLeaderboardLoading = (state) =>
     state.leaderboard.dailyLoading;
