@@ -5,6 +5,8 @@ import {
     Route
 } from "react-router-dom";
 
+import "./app.css";
+
 import HomePresenter from "../home/homePresenter.jsx";
 import GamePresenter from "../game/gamePresenter.jsx";
 import AuthPresenter from "../auth/authPresenter.jsx";
