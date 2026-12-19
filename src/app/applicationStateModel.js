@@ -302,89 +302,6 @@ persistenceListener.startListening({
     }
 });
 
-// Record personal Daily statistics and submit a shared leaderboard result.
-persistenceListener.startListening({
-    matcher: isAnyOf(
-        submitGuess,
-        restoreDailyGameProgress
-    ),
-
-    effect: async (_, listenerApi) => {
-        const previousState = listenerApi.getOriginalState();
-        const currentState = listenerApi.getState();
-
-        const previousGame = previousState.game;
-        const game = currentState.game;
-        const user = currentState.auth.user;
-
-        if (
-            !user?.uid ||
-            previousGame.mode !== "daily" ||
-            previousGame.status !== "playing" ||
-            game.mode !== "daily" ||
-            !game.dateKey ||
-            !game.dailyProgressLoaded ||
-            !["won", "lost"].includes(game.status)
-        ) {
-            return;
-        }
-
-        const userId = user.uid;
-        const dateKey = game.dateKey;
-
-        const result = {
-            status: game.status,
-            score: game.score,
-            elapsedTimeMs: game.elapsedTimeMs,
-            guessesUsed: game.guesses.length
-        };
-
-        listenerApi.dispatch(dailyGameResultSaveRequested());
-
-        try {
-            const updatedStats = await recordDailyGameResult(
-                user,
-                dateKey,
-                result
-            );
-
-            const latestState = listenerApi.getState();
-
-            if (latestState.auth.user?.uid === userId) {
-                listenerApi.dispatch(
-                    dailyGameResultSaveSucceeded(updatedStats)
-                );
-            }
-        } catch (error) {
-            console.error(
-                "Could not save Daily game statistics:",
-                error
-            );
-
-            const latestState = listenerApi.getState();
-
-            if (latestState.auth.user?.uid === userId) {
-                listenerApi.dispatch(
-                    dailyGameResultSaveFailed(error.message)
-                );
-            }
-        }
-
-        try {
-            await submitDailyLeaderboardResult(
-                user,
-                dateKey,
-                result
-            );
-        } catch (error) {
-            console.error(
-                "Could not submit Daily leaderboard result:",
-                error
-            );
-        }
-    }
-});
-
 // Load saved progress after generating today's deterministic challenge.
 persistenceListener.startListening({
     actionCreator: startDailyGame.fulfilled,
@@ -468,6 +385,11 @@ persistenceListener.startListening({
 
 // Save Daily progress after guesses, hints, clue navigation,
 // timer actions and restoration of saved progress.
+//
+// When a guess completes the challenge, wait for this progress
+// save to finish before recording statistics or submitting
+// the leaderboard result. This prevents competing writes to
+// the same Daily progress document.
 persistenceListener.startListening({
     matcher: isAnyOf(
         submitGuess,
@@ -479,7 +401,10 @@ persistenceListener.startListening({
         restoreDailyGameProgress
     ),
 
-    effect: async (_, listenerApi) => {
+    effect: async (action, listenerApi) => {
+        const previousState = listenerApi.getOriginalState();
+        const previousGame = previousState.game;
+
         const state = listenerApi.getState();
         const user = state.auth.user;
         const game = state.game;
@@ -496,6 +421,13 @@ persistenceListener.startListening({
 
         const userId = user.uid;
         const dateKey = game.dateKey;
+
+        const completedThisAction =
+            previousGame.mode === "daily" &&
+            previousGame.status === "playing" &&
+            previousGame.dateKey === dateKey &&
+            ["won", "lost"].includes(game.status);
+
         const progress = getDailyProgress(game);
 
         dailySaveQueue = dailySaveQueue
@@ -518,11 +450,73 @@ persistenceListener.startListening({
                 );
             });
 
+        let progressSaved = false;
+
         try {
             await dailySaveQueue;
+            progressSaved = true;
         } catch (error) {
             console.error(
                 "Could not save daily game progress:",
+                error
+            );
+        }
+
+        // Only record a newly completed challenge after its final
+        // progress has been successfully saved.
+        if (!completedThisAction || !progressSaved) {
+            return;
+        }
+
+        const result = {
+            status: game.status,
+            score: game.score,
+            elapsedTimeMs: game.elapsedTimeMs,
+            guessesUsed: game.guesses.length
+        };
+
+        listenerApi.dispatch(dailyGameResultSaveRequested());
+
+        try {
+            const updatedStats = await recordDailyGameResult(
+                user,
+                dateKey,
+                result
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (latestState.auth.user?.uid === userId) {
+                listenerApi.dispatch(
+                    dailyGameResultSaveSucceeded(updatedStats)
+                );
+            }
+        } catch (error) {
+            console.error(
+                "Could not save Daily game statistics:",
+                error
+            );
+
+            const latestState = listenerApi.getState();
+
+            if (latestState.auth.user?.uid === userId) {
+                listenerApi.dispatch(
+                    dailyGameResultSaveFailed(error.message)
+                );
+            }
+        }
+
+        // Submit the shared leaderboard result after the personal
+        // Daily progress save and statistics recording have finished.
+        try {
+            await submitDailyLeaderboardResult(
+                user,
+                dateKey,
+                result
+            );
+        } catch (error) {
+            console.error(
+                "Could not submit Daily leaderboard result:",
                 error
             );
         }
@@ -654,11 +648,13 @@ persistenceListener.startListening({
                 const memberCountries = selectUNMemberCountries(state);
                 const allCountries = state.countries.countries;
 
-                mysteryCountry = getDailyMysteryCountry(
+                const dailyChallenge = getDailyMysteryCountry(
                     memberCountries,
                     dateKey,
                     allCountries
                 );
+
+                mysteryCountry = dailyChallenge?.country ?? null;
 
                 personalChallengeStatus = completed
                     ? "completed"
