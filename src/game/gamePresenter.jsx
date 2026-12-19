@@ -46,6 +46,19 @@ function normalizeText(value) {
         .toLowerCase();
 }
 
+function countryMatchesInput(country, input) {
+    const searchableNames = [
+        country.name,
+        country.code,
+        country.code3,
+        ...(country.altSpellings ?? [])
+    ];
+
+    return searchableNames.some((value) =>
+        normalizeText(value).startsWith(input)
+    );
+}
+
 function getUTCDateKey(timestamp = Date.now()) {
     return new Date(timestamp).toISOString().slice(0, 10);
 }
@@ -361,7 +374,7 @@ function GamePresenter({
     const countrySuggestions = showSuggestions && normalizedInput
         ? eligibleCountries
             .filter((country) =>
-                normalizeText(country.name).startsWith(normalizedInput)
+                countryMatchesInput(country, normalizedInput)
             )
             .slice(0, 8)
             .map((country) => country.name)
