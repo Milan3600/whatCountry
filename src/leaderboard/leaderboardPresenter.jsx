@@ -3,7 +3,11 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
-import { selectAuthUser, logoutUser } from "../auth/authModel.js";
+import { selectAuthUser } from "../auth/authModel.js";
+
+import {
+    logoutUser
+} from "../app/applicationStateModel.js";
 
 import {
     selectLeaderboardView,

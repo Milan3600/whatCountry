@@ -6,11 +6,14 @@ import { connect } from "react-redux";
 import HomeView from "./homeView.jsx";
 
 import {
-    logoutUser,
     selectAuthUser,
     selectAuthNotification,
     dismissAuthNotification
 } from "../auth/authModel.js";
+
+import {
+    logoutUser
+} from "../app/applicationStateModel.js";
 
 import {
     dailyHomeStatusRequested

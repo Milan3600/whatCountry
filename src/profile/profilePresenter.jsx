@@ -4,9 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
 import {
-    selectAuthUser,
-    logoutUser
+    selectAuthUser
 } from "../auth/authModel.js";
+
+import {
+    logoutUser
+} from "../app/applicationStateModel.js";
 
 import {
     selectUserProfile,
