@@ -10,6 +10,7 @@ import {
 } from "./app/applicationStateModel.js";
 
 import { startAuthListener } from "./auth/authModel.js";
+import "./app/app.css";
 
 // Start listening for Firebase authentication changes.
 store.dispatch(startAuthListener());
