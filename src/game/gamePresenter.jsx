@@ -36,7 +36,7 @@ import { selectAuthUser } from "../auth/authModel.js";
 
 import {
     unlimitedGameResultSaveRequested
-} from "../app/userProfileModel.js";
+} from "../profile/profileModel.js";
 
 function normalizeText(value) {
     return String(value)

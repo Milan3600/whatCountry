@@ -46,7 +46,7 @@ import userProfileReducer, {
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
     displayNameUpdateFailed
-} from "./userProfileModel.js";
+} from "../profile/profileModel.js";
 
 import {
     loadOrCreateUserProfile,
@@ -55,7 +55,7 @@ import {
     saveDailyGameProgress,
     recordDailyGameResult,
     updateDisplayName
-} from "./userProfilePersistence.js";
+} from "../profile/profilePersistence.js";
 
 import leaderboardReducer, {
     leaderboardLoadRequested,

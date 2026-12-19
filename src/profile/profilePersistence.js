@@ -7,7 +7,7 @@ import {
     runTransaction
 } from "firebase/firestore";
 
-import { db } from "./firebaseConfig.js";
+import { db } from "../app/firebaseConfig.js";
 
 const INITIAL_STATS = {
     unlimitedGamesPlayed: 0,

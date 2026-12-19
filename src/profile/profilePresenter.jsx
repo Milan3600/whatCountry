@@ -16,7 +16,7 @@ import {
     selectDisplayNameUpdateError,
     displayNameUpdateRequested,
     displayNameUpdateErrorCleared
-} from "../app/userProfileModel.js";
+} from "./profileModel.js";
 
 import ProfileView from "./profileView.jsx";
 

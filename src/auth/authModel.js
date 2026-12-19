@@ -18,7 +18,7 @@ import { auth } from "../app/firebaseConfig.js";
 import {
     loadOrCreateUserProfile,
     updateDisplayName
-} from "../app/userProfilePersistence.js";
+} from "../profile/profilePersistence.js";
 
 function getAuthErrorMessage(error) {
     switch (error.code) {

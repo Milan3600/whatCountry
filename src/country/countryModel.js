@@ -6,7 +6,7 @@ import {
 } from "@reduxjs/toolkit";
 
 import { getAllCountries } from "./countryDataService.js";
-import { UN_MEMBER_COUNTRY_CODES } from "./unMemberCountries.js";
+import { UN_MEMBER_COUNTRY_CODES } from "./unMemberCountriesModel.js";
 
 export function createCountry(apiCountry) {
     if (!apiCountry || !apiCountry.alpha2Code || !apiCountry.name) {
