@@ -223,45 +223,42 @@ export async function saveUnlimitedGameResult(user, gameResult) {
     }
 
     const userRef = doc(db, "users", user.uid);
-    const snapshot = await getDoc(userRef);
 
-    const existingProfile = snapshot.exists()
-        ? snapshot.data()
-        : {};
+    return runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(userRef);
 
-    const currentStats = mergeStats(existingProfile.stats);
+        if (!snapshot.exists()) {
+            throw new Error("Your user profile could not be found.");
+        }
 
-    const score = gameResult.score ?? 0;
-    const won = gameResult.status === "won";
+        const currentStats = mergeStats(snapshot.data().stats);
 
-    const updatedStats = {
-        ...currentStats,
+        const score = Number(gameResult.score ?? 0);
 
-        unlimitedGamesPlayed:
-            currentStats.unlimitedGamesPlayed + 1,
+        if (!Number.isFinite(score) || score < 0) {
+            throw new Error("The game score is invalid.");
+        }
 
-        unlimitedGamesWon:
-            currentStats.unlimitedGamesWon + (won ? 1 : 0),
+        const won = gameResult.status === "won";
 
-        totalScore:
-            currentStats.totalScore + score,
+        const updatedStats = {
+            ...currentStats,
+            unlimitedGamesPlayed:
+                currentStats.unlimitedGamesPlayed + 1,
+            unlimitedGamesWon:
+                currentStats.unlimitedGamesWon + (won ? 1 : 0),
+            totalScore:
+                currentStats.totalScore + score,
+            bestScore: Math.max(currentStats.bestScore, score)
+        };
 
-        bestScore: Math.max(
-            currentStats.bestScore,
-            score
-        )
-    };
-
-    await setDoc(
-        userRef,
-        {
+        transaction.update(userRef, {
             stats: updatedStats,
             updatedAt: serverTimestamp()
-        },
-        { merge: true }
-    );
+        });
 
-    return updatedStats;
+        return updatedStats;
+    });
 }
 
 // Record personal Daily statistics exactly once.

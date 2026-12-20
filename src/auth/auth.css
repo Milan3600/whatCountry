@@ -1,21 +1,45 @@
 
+/* AUTHENTICATION PAGE */
+
 .auth-page {
+    width: 100%;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 32px 20px;
     box-sizing: border-box;
+    font-family: Arial, sans-serif;
+    color: #f1eee3;
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            #344b3b 0%,
+            #24382e 45%,
+            #17271f 100%
+        );
 }
+
+/* AUTHENTICATION CONTENT */
 
 .auth-content {
     width: min(520px, calc(100% - 40px));
+    margin: 0 auto;
     padding: 0;
 }
 
+/* AUTHENTICATION CARD */
+
 .auth-card {
+    width: 100%;
     max-width: 520px;
     margin: 0 auto;
+    padding: 36px;
+    border: 1px solid rgba(220, 210, 175, 0.2);
+    border-radius: 18px;
+    background: rgba(12, 25, 19, 0.78);
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
 }
 
 .auth-card h1 {
@@ -38,6 +62,8 @@
     text-align: center;
     line-height: 1.6;
 }
+
+/* AUTHENTICATION FORM */
 
 .auth-form {
     display: flex;
@@ -69,6 +95,8 @@
     outline-offset: 2px;
 }
 
+/* SUBMIT BUTTON */
+
 .auth-submit {
     margin-top: 18px;
     padding: 13px 18px;
@@ -92,6 +120,8 @@
     cursor: wait;
 }
 
+/* AUTHENTICATION NAVIGATION */
+
 .auth-switch {
     display: block;
     width: 100%;
@@ -110,29 +140,28 @@
     text-decoration: underline;
 }
 
-.auth-back {
-    display: block;
+/* BACK TO HOME BUTTON */
+
+.auth-card > .leaderboard-home-link {
+    display: table;
+    width: auto;
     margin: 18px auto 0;
-    text-align: center;
-}
-
-.auth-error {
-    margin: 10px 0;
-    color: #f0b5a5;
+    padding: 8px 0;
+    border: none;
+    background: transparent;
+    color: #d7cba8;
+    font: inherit;
     font-size: 14px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    cursor: pointer;
+    text-decoration: none;
 }
 
-@media (max-width: 600px) {
-    .auth-content {
-        width: 100%;
-    }
-
-    .auth-card {
-        padding: 26px 20px;
-    }
+.auth-card > .leaderboard-home-link:hover {
+    color: #fff4d4;
+    text-decoration: underline;
 }
+
+/* FORGOT PASSWORD */
 
 .auth-forgot-password {
     align-self: flex-end;
@@ -151,6 +180,16 @@
     text-decoration: underline;
 }
 
+/* ERRORS AND SUCCESS MESSAGES */
+
+.auth-error {
+    margin: 10px 0;
+    color: #f0b5a5;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .auth-reset-success {
     text-align: center;
     color: #f1eee3;
@@ -159,4 +198,16 @@
 
 .auth-reset-success .auth-submit {
     width: 100%;
+}
+
+/* RESPONSIVE LAYOUT */
+
+@media (max-width: 600px) {
+    .auth-content {
+        width: 100%;
+    }
+
+    .auth-card {
+        padding: 26px 20px;
+    }
 }

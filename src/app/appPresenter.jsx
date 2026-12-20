@@ -1,11 +1,4 @@
-
-import {
-    BrowserRouter,
-    Routes,
-    Route
-} from "react-router-dom";
-
-import "./app.css";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import HomePresenter from "../home/homePresenter.jsx";
 import GamePresenter from "../game/gamePresenter.jsx";
@@ -20,10 +13,7 @@ export default function AppPresenter() {
                 <Route path="/" element={<HomePresenter />} />
                 <Route path="/login" element={<AuthPresenter />} />
                 <Route path="/game/:mode" element={<GamePresenter />} />
-                <Route
-                    path="/leaderboard"
-                    element={<LeaderboardPresenter />}
-                />
+                <Route path="/leaderboard" element={<LeaderboardPresenter />} />
                 <Route path="/profile" element={<ProfilePresenter />} />
             </Routes>
         </BrowserRouter>

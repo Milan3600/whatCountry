@@ -13,10 +13,13 @@ import {
 
 import {
     logoutUser
-} from "../app/applicationStateModel.js";
+} from "../store/applicationStateModel.js";
 
 import {
-    dailyHomeStatusRequested
+    dailyHomeStatusRequested,
+    selectDailyHomeStatus,
+    selectDailyHomeStatusLoading,
+    selectDailyHomeStatusError
 } from "../game/gameModel.js";
 
 function getUTCDateKey(timestamp = Date.now()) {
@@ -201,9 +204,9 @@ function mapStateToProps(state) {
     return {
         user: selectAuthUser(state),
         notification: selectAuthNotification(state),
-        dailyStatus: state.game.dailyHomeStatus,
-        dailyStatusLoading: state.game.dailyHomeStatusLoading,
-        dailyStatusError: state.game.dailyHomeStatusError
+        dailyStatus: selectDailyHomeStatus(state),
+        dailyStatusLoading: selectDailyHomeStatusLoading(state),
+        dailyStatusError: selectDailyHomeStatusError(state)
     };
 }
 

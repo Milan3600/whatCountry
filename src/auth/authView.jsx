@@ -1,6 +1,4 @@
 
-import "../home/home.css";
-import "../leaderboard/leaderboard.css";
 import "./auth.css";
 
 export default function AuthView({
@@ -23,9 +21,9 @@ export default function AuthView({
     onBack
 }) {
     return (
-        <main className="home-page leaderboard-page auth-page">
-            <section className="leaderboard-content auth-content">
-                <section className="leaderboard-panel auth-card">
+        <main className="auth-page">
+            <section className="auth-content">
+                <section className="auth-card">
                     <h1>What Country?</h1>
 
                     {isResettingPassword ? (
@@ -217,7 +215,7 @@ export default function AuthView({
                     )}
 
                     <button
-                        className="leaderboard-home-link auth-back"
+                        className="leaderboard-home-link"
                         onClick={onBack}
                         type="button"
                     >

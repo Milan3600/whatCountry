@@ -1,6 +1,4 @@
 
-import "../home/home.css";
-import "../leaderboard/leaderboard.css";
 import "./profile.css";
 
 export default function ProfileView({
@@ -14,6 +12,9 @@ export default function ProfileView({
     newDisplayName,
     updatingDisplayName,
     displayNameUpdateError,
+    unlimitedWinRate,
+    dailyWinRate,
+    dailyAverageScore,
     onStartEditing,
     onCancelEditing,
     onDisplayNameChange,
@@ -23,29 +24,11 @@ export default function ProfileView({
     onProfile,
     onLogout
 }) {
-    const unlimitedWinRate = stats.unlimitedGamesPlayed > 0
-        ? Math.round(
-            (stats.unlimitedGamesWon / stats.unlimitedGamesPlayed) * 100
-        )
-        : 0;
-
-    const dailyWinRate = stats.dailyGamesPlayed > 0
-        ? Math.round(
-            (stats.dailyGamesWon / stats.dailyGamesPlayed) * 100
-        )
-        : 0;
-
-    const dailyAverageScore = stats.dailyGamesPlayed > 0
-        ? Math.round(
-            (stats.dailyTotalScore / stats.dailyGamesPlayed) * 10
-        ) / 10
-        : 0;
-
     const cleanedName = newDisplayName.trim();
     const validName = /^[a-zA-Z0-9_]{3,20}$/.test(cleanedName);
 
     return (
-        <main className="home-page leaderboard-page profile-page">
+        <main className="home-page content-page profile-page">
             <header className="home-header">
                 <nav className="home-nav">
                     <div className="home-nav-left">
@@ -87,16 +70,16 @@ export default function ProfileView({
                 </nav>
             </header>
 
-            <section className="leaderboard-content">
+            <section className="content-container">
                 <button
                     type="button"
-                    className="leaderboard-home-link"
+                    className="content-home-link"
                     onClick={onHome}
                 >
                     ← Back to Home
                 </button>
 
-                <section className="leaderboard-panel profile-panel">
+                <section className="content-panel profile-panel">
                     <h1>Your Profile</h1>
 
                     <div className="profile-identity">

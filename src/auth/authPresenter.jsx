@@ -15,7 +15,7 @@ import {
     registerUser,
     loginUser,
     resetPassword
-} from "../app/applicationStateModel.js";
+} from "../store/applicationStateModel.js";
 
 function AuthPresenter({
     loading,

@@ -1,11 +1,13 @@
 
 import { useEffect, useState, useRef } from "react";
-
 import { connect } from "react-redux";
-
 import { useNavigate, useParams } from "react-router-dom";
 
-import GameView from "./gameView.jsx";
+import GameStatusView from "./gameStatusView.jsx";
+import ActiveGameView from "./activeGameView.jsx";
+import GameResultView from "./gameResultView.jsx";
+
+import "./game.css";
 
 import {
     startUnlimitedGame,
@@ -194,7 +196,7 @@ function GamePresenter({
     ]);
 
     // Resume the Daily timer only while this game page is active.
-    // Leaving the page accumulates the elapsed time and pauses the timer.
+    // Leaving the page accumulates elapsed time and pauses the timer.
     useEffect(() => {
         if (
             mode !== "daily" ||
@@ -426,6 +428,7 @@ function GamePresenter({
         }
         : null;
 
+    // Determine which game screen should be displayed.
     let pageStatus = "ready";
     let loadingMessage = "Starting your game...";
 
@@ -463,41 +466,69 @@ function GamePresenter({
     ) {
         pageStatus = "game-loading";
         loadingMessage = "Restoring your saved Daily challenge...";
+    } else if (
+        game.status === "playing" &&
+        !displayedClue
+    ) {
+        pageStatus = "game-loading";
+        loadingMessage = "Preparing your clues...";
+    }
+
+    // The Presenter selects the appropriate View.
+    if (pageStatus !== "ready" || status === "failed") {
+        return (
+            <GameStatusView
+                pageStatus={pageStatus}
+                mode={mode}
+                loadingMessage={loadingMessage}
+                dailyProgressError={game.dailyProgressError}
+                status={status}
+                error={game.error}
+                onBackHome={handleBackHome}
+                onPlayAgain={startNewGame}
+            />
+        );
+    }
+
+    if (status === "won" || status === "lost") {
+        return (
+            <GameResultView
+                mode={mode}
+                status={status}
+                dailyCountdown={dailyCountdown}
+                score={score}
+                scoreBreakdown={game.scoreBreakdown}
+                mysteryCountryName={game.mysteryCountry?.name}
+                mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
+                mysteryCountryFlag={game.mysteryCountry?.flag}
+                elapsedTime={elapsedTime}
+                onPlayAgain={startNewGame}
+                onBackHome={handleBackHome}
+            />
+        );
     }
 
     return (
-        <GameView
-            pageStatus={pageStatus}
-            loadingMessage={loadingMessage}
+        <ActiveGameView
             mode={mode}
-            dailyProgressError={game.dailyProgressError}
-            dailyCountdown={dailyCountdown}
-            status={status}
-            error={game.error}
-            guessError={game.guessError}
-            guessFeedback={game.guessFeedback}
+            elapsedTime={elapsedTime}
             clue={displayedClue}
             revealedClueCount={revealedClueCount}
-            maxGuesses={game.maxGuesses}
             guesses={guesses}
+            maxGuesses={game.maxGuesses}
             currentGuess={currentGuess}
             countrySuggestions={countrySuggestions}
+            guessError={game.guessError}
+            guessFeedback={game.guessFeedback}
+            neighbourHintLevel={game.neighbourHintLevel}
+            onBackHome={handleBackHome}
+            onPreviousClue={previousClue}
+            onNextClue={nextClue}
+            onRevealNeighbourOutlines={revealOutlines}
+            onRevealNeighbourNames={revealNames}
             onGuessChange={handleGuessChange}
             onSelectSuggestion={selectSuggestion}
             onSubmitGuess={handleSubmitGuess}
-            onPreviousClue={previousClue}
-            onNextClue={nextClue}
-            onPlayAgain={startNewGame}
-            onRevealNeighbourOutlines={revealOutlines}
-            onRevealNeighbourNames={revealNames}
-            onBackHome={handleBackHome}
-            neighbourHintLevel={game.neighbourHintLevel}
-            score={score}
-            scoreBreakdown={game.scoreBreakdown}
-            mysteryCountryName={game.mysteryCountry?.name}
-            mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
-            mysteryCountryFlag={game.mysteryCountry?.flag}
-            elapsedTime={elapsedTime}
         />
     );
 }
