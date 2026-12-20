@@ -773,5 +773,8 @@ export const selectCurrentClue = (state) =>
 export const selectGuesses = (state) => state.game.guesses;
 export const selectGameStatus = (state) => state.game.status;
 export const selectScore = (state) => state.game.score;
+export const selectDailyHomeStatus = (state) => state.game.dailyHomeStatus;
+export const selectDailyHomeStatusLoading = (state) => state.game.dailyHomeStatusLoading;
+export const selectDailyHomeStatusError = (state) => state.game.dailyHomeStatusError;
 
 export default gameSlice.reducer;

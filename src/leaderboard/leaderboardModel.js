@@ -1,14 +1,118 @@
 
-import { createSlice } from "@reduxjs/toolkit";
+import { createSelector, createSlice } from "@reduxjs/toolkit";
 
 const getTodayDateKey = () =>
     new Date().toISOString().slice(0, 10);
 
-const initialState = {
-    // The three possible page views: menu, today, select-day, all-time.
-    view: "menu",
+// Sort daily results by highest score, then fastest completion time.
+export function sortDailyLeaderboardResults(results) {
+    return [...results].sort((a, b) => {
+        if (b.score !== a.score) {
+            return b.score - a.score;
+        }
 
-    // Daily leaderboard state.
+        return a.elapsedTimeMs - b.elapsedTimeMs;
+    });
+}
+
+// Aggregate individual Daily results into all-time player statistics.
+export function calculateAllTimeLeaderboardResults(dailyResults) {
+    const playerTotals = new Map();
+
+    dailyResults.flat().forEach((result) => {
+        const uid = result.uid;
+
+        if (!uid) {
+            return;
+        }
+
+        const score = Number(result.score ?? 0);
+        const elapsedTimeMs = Number(result.elapsedTimeMs ?? 0);
+        const guessesUsed = Number(result.guessesUsed ?? 0);
+        const won = result.status === "won";
+        const completedAt = result.completedAt;
+
+        if (!playerTotals.has(uid)) {
+            playerTotals.set(uid, {
+                uid,
+                displayName: result.displayName ?? "Unknown player",
+                gamesPlayed: 0,
+                gamesWon: 0,
+                totalScore: 0,
+                totalElapsedTimeMs: 0,
+                totalWinningGuesses: 0,
+                latestCompletedAt: -1
+            });
+        }
+
+        const player = playerTotals.get(uid);
+
+        player.gamesPlayed += 1;
+        player.totalScore += score;
+        player.totalElapsedTimeMs += elapsedTimeMs;
+
+        if (won) {
+            player.gamesWon += 1;
+            player.totalWinningGuesses += guessesUsed;
+        }
+
+        if (
+            completedAt !== null &&
+            completedAt > player.latestCompletedAt
+        ) {
+            player.latestCompletedAt = completedAt;
+            player.displayName =
+                result.displayName ?? player.displayName;
+        }
+    });
+
+    const results = Array.from(playerTotals.values()).map(
+        (player) => ({
+            uid: player.uid,
+            displayName: player.displayName,
+            gamesPlayed: player.gamesPlayed,
+            gamesWon: player.gamesWon,
+            totalScore: player.totalScore,
+            averageScore: player.gamesPlayed > 0
+                ? player.totalScore / player.gamesPlayed
+                : 0,
+            averageTimeMs: player.gamesPlayed > 0
+                ? player.totalElapsedTimeMs / player.gamesPlayed
+                : 0,
+            averageGuessesToWin: player.gamesWon > 0
+                ? player.totalWinningGuesses / player.gamesWon
+                : null
+        })
+    );
+
+    return results.sort((a, b) => {
+        if (b.totalScore !== a.totalScore) {
+            return b.totalScore - a.totalScore;
+        }
+
+        if (b.averageScore !== a.averageScore) {
+            return b.averageScore - a.averageScore;
+        }
+
+        return a.averageTimeMs - b.averageTimeMs;
+    });
+}
+
+// Format a completion time for leaderboard display.
+function formatLeaderboardTime(milliseconds) {
+    if (!Number.isFinite(Number(milliseconds))) {
+        return "—";
+    }
+
+    const totalSeconds = Number(milliseconds) / 1000;
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = (totalSeconds % 60).toFixed(1);
+
+    return `${minutes}:${seconds.padStart(4, "0")}`;
+}
+
+// Redux state.
+const initialState = {
     dateKey: getTodayDateKey(),
     results: [],
     countryName: null,
@@ -17,12 +121,10 @@ const initialState = {
     dailyLoading: false,
     dailyError: null,
 
-    // Dates that have at least one submitted result.
     availableDates: [],
     datesLoading: false,
     datesError: null,
 
-    // All-time leaderboard state.
     allTimeResults: [],
     allTimeLoading: false,
     allTimeError: null
@@ -33,12 +135,6 @@ const leaderboardSlice = createSlice({
     initialState,
 
     reducers: {
-        // Choose which leaderboard view to display.
-        leaderboardViewChanged: (state, action) => {
-            state.view = action.payload;
-        },
-
-        // Request the list of dates with submitted results.
         leaderboardDatesLoadRequested: (state) => {
             state.datesLoading = true;
             state.datesError = null;
@@ -55,7 +151,6 @@ const leaderboardSlice = createSlice({
             state.datesError = action.payload;
         },
 
-        // Request one day's leaderboard.
         leaderboardLoadRequested: (state, action) => {
             state.dateKey = action.payload;
             state.dailyLoading = true;
@@ -93,7 +188,6 @@ const leaderboardSlice = createSlice({
             state.personalChallengeStatus = null;
         },
 
-        // Change the selected challenge date.
         leaderboardDateChanged: (state, action) => {
             state.dateKey = action.payload;
             state.results = [];
@@ -103,7 +197,6 @@ const leaderboardSlice = createSlice({
             state.dailyError = null;
         },
 
-        // Request the all-time leaderboard.
         leaderboardAllTimeLoadRequested: (state) => {
             state.allTimeLoading = true;
             state.allTimeError = null;
@@ -123,8 +216,6 @@ const leaderboardSlice = createSlice({
 });
 
 export const {
-    leaderboardViewChanged,
-
     leaderboardDatesLoadRequested,
     leaderboardDatesLoadSucceeded,
     leaderboardDatesLoadFailed,
@@ -138,10 +229,6 @@ export const {
     leaderboardAllTimeLoadSucceeded,
     leaderboardAllTimeLoadFailed
 } = leaderboardSlice.actions;
-
-// General view selector.
-export const selectLeaderboardView = (state) =>
-    state.leaderboard.view;
 
 // Daily leaderboard selectors.
 export const selectLeaderboardDate = (state) =>
@@ -165,6 +252,26 @@ export const selectLeaderboardLoading = (state) =>
 export const selectLeaderboardError = (state) =>
     state.leaderboard.dailyError;
 
+// Derive daily leaderboard display rows.
+const selectUserIdArgument = (_state, userId) => userId;
+
+export const selectDailyLeaderboardRows = createSelector(
+    [selectLeaderboardResults, selectUserIdArgument],
+    (results, userId) =>
+        results.map((result, index) => ({
+            ...result,
+            id: result.uid,
+            rank: index + 1,
+            displayName:
+                result.uid === userId
+                    ? `${result.displayName} (You)`
+                    : result.displayName,
+            completionTime: formatLeaderboardTime(
+                result.elapsedTimeMs
+            )
+        }))
+);
+
 // Available dates selectors.
 export const selectAvailableLeaderboardDates = (state) =>
     state.leaderboard.availableDates;
@@ -184,5 +291,32 @@ export const selectAllTimeLeaderboardLoading = (state) =>
 
 export const selectAllTimeLeaderboardError = (state) =>
     state.leaderboard.allTimeError;
+
+// Derive all-time leaderboard display rows.
+export const selectAllTimeLeaderboardRows = createSelector(
+    [selectAllTimeLeaderboardResults, selectUserIdArgument],
+    (results, userId) =>
+        results.map((result, index) => ({
+            ...result,
+            id: result.uid,
+            rank: index + 1,
+            displayName:
+                result.uid === userId
+                    ? `${result.displayName} (You)`
+                    : result.displayName,
+            averageScoreDisplay: Number(
+                result.averageScore
+            ).toFixed(1),
+            averageTimeDisplay: formatLeaderboardTime(
+                result.averageTimeMs
+            ),
+            averageGuessesDisplay:
+                result.averageGuessesToWin === null
+                    ? "—"
+                    : Number(
+                        result.averageGuessesToWin
+                    ).toFixed(1)
+        }))
+);
 
 export default leaderboardSlice.reducer;
