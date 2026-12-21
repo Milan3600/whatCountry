@@ -263,7 +263,9 @@ export function generateClues(
     if (Array.isArray(country.borders)) {
         const borderText = country.borders.length === 0
             ? "It has no land borders with other countries."
-            : `It has ${neighbouringCountries.length} neighbouring countries.`;
+            : `It has ${neighbouringCountries.length} neighbouring ${
+                neighbouringCountries.length === 1?"country":"countries"
+            }.`;
 
         medium.push(
             createClue(
