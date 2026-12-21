@@ -429,6 +429,21 @@ button.game-home-link {
     margin: 12px 0 0;
 }
 
+.guess-error-suggestion {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #b33b3b;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.guess-error-suggestion:hover {
+    color: #852727;
+}
+
 /* Result details */
 
 .result-country {

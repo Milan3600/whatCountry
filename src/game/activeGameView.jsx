@@ -55,6 +55,7 @@ export default function ActiveGameView({
     currentGuess,
     countrySuggestions,
     guessError,
+    suggestedCountryName,
     guessFeedback,
     neighbourHintLevel,
     onBackHome,
@@ -65,7 +66,8 @@ export default function ActiveGameView({
     onGuessChange,
     onSelectSuggestion,
     onCloseSuggestions,
-    onSubmitGuess
+    onSubmitGuess,
+    onSubmitSuggestedCountry
 }) {
     const [suggestionsMaxHeight, setSuggestionsMaxHeight] = useState(220);
 
@@ -343,7 +345,25 @@ export default function ActiveGameView({
 
                     {guessError && (
                         <p className="guess-error" role="alert">
-                            {guessError}
+                            {suggestedCountryName ? (
+                                <>
+                                    Did you mean{" "}
+                                    <button
+                                        type="button"
+                                        className="guess-error-suggestion"
+                                        onClick={() =>
+                                            onSubmitSuggestedCountry(
+                                                suggestedCountryName
+                                            )
+                                        }
+                                    >
+                                        {suggestedCountryName}
+                                    </button>
+                                    ?
+                                </>
+                            ) : (
+                                guessError
+                            )}
                         </p>
                     )}
 

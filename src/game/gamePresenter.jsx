@@ -95,6 +95,18 @@ function formatDailyCountdown(timestamp) {
     ].join(":");
 }
 
+// Extract the country name from the Model's existing
+// "Did you mean X?" error message.
+function getSuggestedCountryName(guessError) {
+    if (typeof guessError !== "string") {
+        return null;
+    }
+
+    const match = guessError.match(/^Did you mean (.+)\?$/);
+
+    return match ? match[1] : null;
+}
+
 function GamePresenter({
     countries,
     eligibleCountries,
@@ -363,6 +375,24 @@ function GamePresenter({
         setShowSuggestions(false);
     }
 
+    // Submit a "Did you mean?" suggestion as an ordinary guess.
+    function submitSuggestedCountry(countryName) {
+        if (
+            !countryName ||
+            (mode === "daily" && !game.dailyProgressLoaded)
+        ) {
+            return;
+        }
+
+        submitGuessAction({
+            guess: countryName,
+            submittedAt: Date.now()
+        });
+
+        setCurrentGuess("");
+        setShowSuggestions(false);
+    }
+
     function previousClue() {
         changeActiveClue(game.activeClueIndex - 1);
     }
@@ -390,6 +420,11 @@ function GamePresenter({
             .slice(0, 8)
             .map((country) => country.name)
         : [];
+
+    // Extract the suggested country, if the Model produced
+    // a "Did you mean X?" error.
+    const suggestedCountryName =
+        getSuggestedCountryName(game.guessError);
 
     // Daily time is accumulated only while the Daily game page is active.
     // Unlimited time retains its original start-to-end calculation.
@@ -523,6 +558,7 @@ function GamePresenter({
             currentGuess={currentGuess}
             countrySuggestions={countrySuggestions}
             guessError={game.guessError}
+            suggestedCountryName={suggestedCountryName}
             guessFeedback={game.guessFeedback}
             neighbourHintLevel={game.neighbourHintLevel}
             onBackHome={handleBackHome}
@@ -534,6 +570,7 @@ function GamePresenter({
             onSelectSuggestion={selectSuggestion}
             onCloseSuggestions={closeSuggestions}
             onSubmitGuess={handleSubmitGuess}
+            onSubmitSuggestedCountry={submitSuggestedCountry}
         />
     );
 }
