@@ -247,7 +247,10 @@ export default function ActiveGameView({
 
                                         {neighbourHintLevel >= 2 && (
                                             <p className="neighbour-hints-complete">
-                                                All neighbouring countries revealed.
+                                                All {neighbouringCountries.length} neighbouring{" "}
+                                                {neighbouringCountries.length === 1
+                                                    ? "country"
+                                                    : "countries"} revealed.
                                             </p>
                                         )}
                                     </>
