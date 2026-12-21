@@ -19,7 +19,7 @@ import {
     resetPassword,
     logoutUser,
     startAuthListener
-} from "./applicationStatePersistence.js";
+} from "./applicationStateListenersModel.js";
 
 // Export application-level authentication operations for Presenters.
 export {

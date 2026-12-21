@@ -4,7 +4,7 @@ import { Provider } from "react-redux";
 
 import "./app/app.css";
 
-import AppPresenter from "./app/appPresenter.jsx";
+import App from "./app/app.jsx";
 
 import {
     store,
@@ -23,7 +23,7 @@ const root = createRoot(document.getElementById("root"));
 root.render(
     <React.StrictMode>
         <Provider store={store}>
-            <AppPresenter />
+            <App />
         </Provider>
     </React.StrictMode>
 );

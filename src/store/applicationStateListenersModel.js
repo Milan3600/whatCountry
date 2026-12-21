@@ -10,19 +10,19 @@ import {
     logoutUser,
     startAuthListener,
     registerAuthStateListeners
-} from "./authStatePersistence.js";
+} from "./authStateListenersModel.js";
 
 import {
     registerProfileStateListeners
-} from "./profileStatePersistence.js";
+} from "./profileStateListenersModel.js";
 
 import {
     registerGameStateListeners
-} from "./gameStatePersistence.js";
+} from "./gameStateListenersModel.js";
 
 import {
     registerLeaderboardStateListeners
-} from "./leaderboardStatePersistence.js";
+} from "./leaderboardStateListenersModel.js";
 
 // Re-export authentication operations for the application store.
 export {

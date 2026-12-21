@@ -17,6 +17,7 @@
     "@reduxjs/toolkit": "latest",
     "firebase": "latest",
     "react": "latest",
+    "react-confetti": "^6.4.0",
     "react-dom": "latest",
     "react-redux": "latest",
     "react-router-dom": "latest"

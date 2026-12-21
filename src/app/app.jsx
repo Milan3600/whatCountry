@@ -6,7 +6,7 @@ import AuthPresenter from "../auth/authPresenter.jsx";
 import ProfilePresenter from "../profile/profilePresenter.jsx";
 import LeaderboardPresenter from "../leaderboard/leaderboardPresenter.jsx";
 
-export default function AppPresenter() {
+export default function App() {
     return (
         <BrowserRouter>
             <Routes>
