@@ -101,9 +101,15 @@ function HomePresenter({
         return () => clearInterval(intervalId);
     }, [user?.uid, requestDailyStatus]);
 
+    // Dismiss any existing notification before leaving Home.
+    function navigateAway(path) {
+        dismissNotification();
+        navigate(path);
+    }
+
     function playDaily() {
         if (!user) {
-            navigate("/login");
+            navigateAway("/login");
             return;
         }
 
@@ -116,34 +122,35 @@ function HomePresenter({
             return;
         }
 
-        navigate("/game/daily");
+        navigateAway("/game/daily");
     }
 
     function playUnlimited() {
-        navigate("/game/unlimited");
+        navigateAway("/game/unlimited");
     }
 
     function openLeaderboard() {
-        navigate("/leaderboard");
+        navigateAway("/leaderboard");
     }
 
     function openProfile() {
         if (!user) {
-            navigate("/login");
+            navigateAway("/login");
             return;
         }
 
-        navigate("/profile");
+        navigateAway("/profile");
     }
 
     function openLogin() {
-        navigate("/login");
+        navigateAway("/login");
     }
 
     async function handleLogout() {
         const result = await logout();
 
         if (result.meta.requestStatus === "fulfilled") {
+            // Keep the newly created logout notification.
             navigate("/");
         }
     }
