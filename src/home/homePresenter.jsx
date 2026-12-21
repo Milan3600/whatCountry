@@ -6,14 +6,20 @@ import { connect } from "react-redux";
 import HomeView from "./homeView.jsx";
 
 import {
-    logoutUser,
     selectAuthUser,
     selectAuthNotification,
     dismissAuthNotification
 } from "../auth/authModel.js";
 
 import {
-    dailyHomeStatusRequested
+    logoutUser
+} from "../store/applicationStateModel.js";
+
+import {
+    dailyHomeStatusRequested,
+    selectDailyHomeStatus,
+    selectDailyHomeStatusLoading,
+    selectDailyHomeStatusError
 } from "../game/gameModel.js";
 
 function getUTCDateKey(timestamp = Date.now()) {
@@ -95,9 +101,15 @@ function HomePresenter({
         return () => clearInterval(intervalId);
     }, [user?.uid, requestDailyStatus]);
 
+    // Dismiss any existing notification before leaving Home.
+    function navigateAway(path) {
+        dismissNotification();
+        navigate(path);
+    }
+
     function playDaily() {
         if (!user) {
-            navigate("/login");
+            navigateAway("/login");
             return;
         }
 
@@ -110,34 +122,35 @@ function HomePresenter({
             return;
         }
 
-        navigate("/game/daily");
+        navigateAway("/game/daily");
     }
 
     function playUnlimited() {
-        navigate("/game/unlimited");
+        navigateAway("/game/unlimited");
     }
 
     function openLeaderboard() {
-        navigate("/leaderboard");
+        navigateAway("/leaderboard");
     }
 
     function openProfile() {
         if (!user) {
-            navigate("/login");
+            navigateAway("/login");
             return;
         }
 
-        navigate("/profile");
+        navigateAway("/profile");
     }
 
     function openLogin() {
-        navigate("/login");
+        navigateAway("/login");
     }
 
     async function handleLogout() {
         const result = await logout();
 
         if (result.meta.requestStatus === "fulfilled") {
+            // Keep the newly created logout notification.
             navigate("/");
         }
     }
@@ -198,9 +211,9 @@ function mapStateToProps(state) {
     return {
         user: selectAuthUser(state),
         notification: selectAuthNotification(state),
-        dailyStatus: state.game.dailyHomeStatus,
-        dailyStatusLoading: state.game.dailyHomeStatusLoading,
-        dailyStatusError: state.game.dailyHomeStatusError
+        dailyStatus: selectDailyHomeStatus(state),
+        dailyStatusLoading: selectDailyHomeStatusLoading(state),
+        dailyStatusError: selectDailyHomeStatusError(state)
     };
 }
 

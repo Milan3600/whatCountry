@@ -1,11 +1,13 @@
 
 import { useEffect, useState, useRef } from "react";
-
 import { connect } from "react-redux";
-
 import { useNavigate, useParams } from "react-router-dom";
 
-import GameView from "./gameView.jsx";
+import GameStatusView from "./gameStatusView.jsx";
+import ActiveGameView from "./activeGameView.jsx";
+import GameResultView from "./gameResultView.jsx";
+
+import "./game.css";
 
 import {
     startUnlimitedGame,
@@ -36,7 +38,7 @@ import { selectAuthUser } from "../auth/authModel.js";
 
 import {
     unlimitedGameResultSaveRequested
-} from "../app/userProfileModel.js";
+} from "../profile/profileModel.js";
 
 function normalizeText(value) {
     return String(value)
@@ -91,6 +93,18 @@ function formatDailyCountdown(timestamp) {
         String(minutes).padStart(2, "0"),
         String(seconds).padStart(2, "0")
     ].join(":");
+}
+
+// Extract the country name from the Model's existing
+// "Did you mean X?" error message.
+function getSuggestedCountryName(guessError) {
+    if (typeof guessError !== "string") {
+        return null;
+    }
+
+    const match = guessError.match(/^Did you mean (.+)\?$/);
+
+    return match ? match[1] : null;
 }
 
 function GamePresenter({
@@ -194,7 +208,7 @@ function GamePresenter({
     ]);
 
     // Resume the Daily timer only while this game page is active.
-    // Leaving the page accumulates the elapsed time and pauses the timer.
+    // Leaving the page accumulates elapsed time and pauses the timer.
     useEffect(() => {
         if (
             mode !== "daily" ||
@@ -338,6 +352,10 @@ function GamePresenter({
         setShowSuggestions(true);
     }
 
+    function closeSuggestions() {
+        setShowSuggestions(false);
+    }
+
     function handleSubmitGuess(event) {
         event.preventDefault();
 
@@ -350,6 +368,24 @@ function GamePresenter({
 
         submitGuessAction({
             guess: currentGuess,
+            submittedAt: Date.now()
+        });
+
+        setCurrentGuess("");
+        setShowSuggestions(false);
+    }
+
+    // Submit a "Did you mean?" suggestion as an ordinary guess.
+    function submitSuggestedCountry(countryName) {
+        if (
+            !countryName ||
+            (mode === "daily" && !game.dailyProgressLoaded)
+        ) {
+            return;
+        }
+
+        submitGuessAction({
+            guess: countryName,
             submittedAt: Date.now()
         });
 
@@ -384,6 +420,11 @@ function GamePresenter({
             .slice(0, 8)
             .map((country) => country.name)
         : [];
+
+    // Extract the suggested country, if the Model produced
+    // a "Did you mean X?" error.
+    const suggestedCountryName =
+        getSuggestedCountryName(game.guessError);
 
     // Daily time is accumulated only while the Daily game page is active.
     // Unlimited time retains its original start-to-end calculation.
@@ -426,6 +467,7 @@ function GamePresenter({
         }
         : null;
 
+    // Determine which game screen should be displayed.
     let pageStatus = "ready";
     let loadingMessage = "Starting your game...";
 
@@ -463,41 +505,72 @@ function GamePresenter({
     ) {
         pageStatus = "game-loading";
         loadingMessage = "Restoring your saved Daily challenge...";
+    } else if (
+        game.status === "playing" &&
+        !displayedClue
+    ) {
+        pageStatus = "game-loading";
+        loadingMessage = "Preparing your clues...";
+    }
+
+    // The Presenter selects the appropriate View.
+    if (pageStatus !== "ready" || status === "failed") {
+        return (
+            <GameStatusView
+                pageStatus={pageStatus}
+                mode={mode}
+                loadingMessage={loadingMessage}
+                dailyProgressError={game.dailyProgressError}
+                status={status}
+                error={game.error}
+                onBackHome={handleBackHome}
+                onPlayAgain={startNewGame}
+            />
+        );
+    }
+
+    if (status === "won" || status === "lost") {
+        return (
+            <GameResultView
+                mode={mode}
+                status={status}
+                dailyCountdown={dailyCountdown}
+                score={score}
+                scoreBreakdown={game.scoreBreakdown}
+                mysteryCountryName={game.mysteryCountry?.name}
+                mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
+                mysteryCountryFlag={game.mysteryCountry?.flag}
+                elapsedTime={elapsedTime}
+                onPlayAgain={startNewGame}
+                onBackHome={handleBackHome}
+            />
+        );
     }
 
     return (
-        <GameView
-            pageStatus={pageStatus}
-            loadingMessage={loadingMessage}
+        <ActiveGameView
             mode={mode}
-            dailyProgressError={game.dailyProgressError}
-            dailyCountdown={dailyCountdown}
-            status={status}
-            error={game.error}
-            guessError={game.guessError}
-            guessFeedback={game.guessFeedback}
+            elapsedTime={elapsedTime}
             clue={displayedClue}
             revealedClueCount={revealedClueCount}
-            maxGuesses={game.maxGuesses}
             guesses={guesses}
+            maxGuesses={game.maxGuesses}
             currentGuess={currentGuess}
             countrySuggestions={countrySuggestions}
-            onGuessChange={handleGuessChange}
-            onSelectSuggestion={selectSuggestion}
-            onSubmitGuess={handleSubmitGuess}
+            guessError={game.guessError}
+            suggestedCountryName={suggestedCountryName}
+            guessFeedback={game.guessFeedback}
+            neighbourHintLevel={game.neighbourHintLevel}
+            onBackHome={handleBackHome}
             onPreviousClue={previousClue}
             onNextClue={nextClue}
-            onPlayAgain={startNewGame}
             onRevealNeighbourOutlines={revealOutlines}
             onRevealNeighbourNames={revealNames}
-            onBackHome={handleBackHome}
-            neighbourHintLevel={game.neighbourHintLevel}
-            score={score}
-            scoreBreakdown={game.scoreBreakdown}
-            mysteryCountryName={game.mysteryCountry?.name}
-            mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
-            mysteryCountryFlag={game.mysteryCountry?.flag}
-            elapsedTime={elapsedTime}
+            onGuessChange={handleGuessChange}
+            onSelectSuggestion={selectSuggestion}
+            onCloseSuggestions={closeSuggestions}
+            onSubmitGuess={handleSubmitGuess}
+            onSubmitSuggestedCountry={submitSuggestedCountry}
         />
     );
 }

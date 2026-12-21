@@ -6,13 +6,16 @@ import { useNavigate } from "react-router-dom";
 import AuthView from "./authView.jsx";
 
 import {
-    registerUser,
-    loginUser,
-    resetPassword,
     selectAuthLoading,
     selectAuthError,
     clearAuthError
 } from "./authModel.js";
+
+import {
+    registerUser,
+    loginUser,
+    resetPassword
+} from "../store/applicationStateModel.js";
 
 function AuthPresenter({
     loading,

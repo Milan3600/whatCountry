@@ -38,7 +38,7 @@ function timestampToMilliseconds(timestamp) {
     return null;
 }
 
-// Load results for one Daily challenge.
+// Retrieve the stored results for one Daily challenge.
 export async function loadDailyLeaderboard(dateKey) {
     validateDateKey(dateKey);
 
@@ -51,7 +51,7 @@ export async function loadDailyLeaderboard(dateKey) {
 
     const snapshot = await getDocs(resultsRef);
 
-    const results = snapshot.docs.map((document) => {
+    return snapshot.docs.map((document) => {
         const data = document.data();
 
         return {
@@ -64,11 +64,9 @@ export async function loadDailyLeaderboard(dateKey) {
             completedAt: timestampToMilliseconds(data.completedAt)
         };
     });
-
-    return sortDailyResults(results);
 }
 
-// Load public results and the result count for one date.
+// Retrieve public results and the result count for one date.
 // The mystery country is deliberately not loaded from public data.
 export async function loadDailyLeaderboardDetails(dateKey) {
     validateDateKey(dateKey);
@@ -97,7 +95,7 @@ export async function loadDailyLeaderboardDetails(dateKey) {
     };
 }
 
-// Return only dates that have at least one submitted result.
+// Retrieve dates that have at least one submitted result.
 export async function loadAvailableLeaderboardDates() {
     const datesRef = collection(db, "dailyLeaderboardDates");
     const snapshot = await getDocs(datesRef);
@@ -115,112 +113,16 @@ export async function loadAvailableLeaderboardDates() {
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 }
 
-// Calculate all-time statistics by loading each Daily leaderboard
-// separately. This avoids collectionGroup queries and uses the
-// same Firestore read permissions as the Daily leaderboard.
+// Retrieve the Daily results needed to calculate all-time statistics.
+// Aggregation and ranking are handled by leaderboardModel.js.
 export async function loadAllTimeLeaderboard() {
     const availableDates = await loadAvailableLeaderboardDates();
 
-    const dailyResults = await Promise.all(
+    return Promise.all(
         availableDates.map(({ dateKey }) =>
             loadDailyLeaderboard(dateKey)
         )
     );
-
-    const playerTotals = new Map();
-
-    dailyResults.flat().forEach((result) => {
-        const uid = result.uid;
-
-        if (!uid) {
-            return;
-        }
-
-        const score = Number(result.score ?? 0);
-        const elapsedTimeMs = Number(
-            result.elapsedTimeMs ?? 0
-        );
-        const guessesUsed = Number(result.guessesUsed ?? 0);
-        const won = result.status === "won";
-        const completedAt = result.completedAt;
-
-        if (!playerTotals.has(uid)) {
-            playerTotals.set(uid, {
-                uid,
-                displayName: result.displayName ?? "Unknown player",
-                gamesPlayed: 0,
-                gamesWon: 0,
-                totalScore: 0,
-                totalElapsedTimeMs: 0,
-                totalWinningGuesses: 0,
-                latestCompletedAt: -1
-            });
-        }
-
-        const player = playerTotals.get(uid);
-
-        player.gamesPlayed += 1;
-        player.totalScore += score;
-        player.totalElapsedTimeMs += elapsedTimeMs;
-
-        if (won) {
-            player.gamesWon += 1;
-            player.totalWinningGuesses += guessesUsed;
-        }
-
-        if (
-            completedAt !== null &&
-            completedAt > player.latestCompletedAt
-        ) {
-            player.latestCompletedAt = completedAt;
-            player.displayName =
-                result.displayName ?? player.displayName;
-        }
-    });
-
-    const results = Array.from(playerTotals.values()).map(
-        (player) => ({
-            uid: player.uid,
-            displayName: player.displayName,
-            gamesPlayed: player.gamesPlayed,
-            gamesWon: player.gamesWon,
-            totalScore: player.totalScore,
-            averageScore: player.gamesPlayed > 0
-                ? player.totalScore / player.gamesPlayed
-                : 0,
-            averageTimeMs: player.gamesPlayed > 0
-                ? player.totalElapsedTimeMs / player.gamesPlayed
-                : 0,
-            averageGuessesToWin: player.gamesWon > 0
-                ? player.totalWinningGuesses / player.gamesWon
-                : null
-        })
-    );
-
-    results.sort((a, b) => {
-        if (b.totalScore !== a.totalScore) {
-            return b.totalScore - a.totalScore;
-        }
-
-        if (b.averageScore !== a.averageScore) {
-            return b.averageScore - a.averageScore;
-        }
-
-        return a.averageTimeMs - b.averageTimeMs;
-    });
-
-    return results;
-}
-
-// Highest score ranks first. Fastest time breaks ties.
-function sortDailyResults(results) {
-    return results.sort((a, b) => {
-        if (b.score !== a.score) {
-            return b.score - a.score;
-        }
-
-        return a.elapsedTimeMs - b.elapsedTimeMs;
-    });
 }
 
 // Submit one completed result and update the date index
@@ -326,10 +228,8 @@ export async function submitDailyLeaderboardResult(
             completedAt: serverTimestamp()
         };
 
-        // Save only public result information.
         transaction.set(resultRef, leaderboardResult);
 
-        // Update the public date index without country information.
         const currentDateData = dateSnapshot.exists()
             ? dateSnapshot.data()
             : {};
@@ -353,7 +253,7 @@ export async function submitDailyLeaderboardResult(
 }
 
 // Update the display name on all historical Daily leaderboard
-// results belonging to this user. No other result fields are changed.
+// results belonging to this user.
 export async function updateHistoricalLeaderboardDisplayName(
     user,
     displayName
@@ -375,8 +275,6 @@ export async function updateHistoricalLeaderboardDisplayName(
 
     let updatedCount = 0;
 
-    // Read dates in manageable groups rather than launching
-    // an unlimited number of Firestore requests simultaneously.
     for (
         let start = 0;
         start < availableDates.length;
@@ -405,7 +303,6 @@ export async function updateHistoricalLeaderboardDisplayName(
             (snapshot) => snapshot.exists()
         );
 
-        // Commit matching documents in batches of at most 450.
         for (
             let batchStart = 0;
             batchStart < matchingDocuments.length;

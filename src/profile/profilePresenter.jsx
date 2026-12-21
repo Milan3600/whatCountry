@@ -1,41 +1,56 @@
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
 import {
-    selectAuthUser,
-    logoutUser
+    selectAuthUser
 } from "../auth/authModel.js";
 
 import {
+    logoutUser
+} from "../store/applicationStateModel.js";
+
+import {
     selectUserProfile,
+    selectProfileStats,
     selectProfileLoading,
     selectProfileError,
     selectUpdatingDisplayName,
     selectDisplayNameUpdateError,
-    displayNameUpdateRequested,
-    displayNameUpdateErrorCleared
-} from "../app/userProfileModel.js";
+    selectIsEditingDisplayName,
+    selectNewDisplayName,
+    selectUnlimitedWinRate,
+    selectDailyWinRate,
+    selectDailyAverageScore,
+    displayNameEditStarted,
+    displayNameEditCancelled,
+    displayNameEditValueChanged,
+    displayNameUpdateRequested
+} from "./profileModel.js";
 
 import ProfileView from "./profileView.jsx";
 
 function ProfilePresenter({
     user,
     profile,
+    stats,
     loading,
     error,
     updatingDisplayName,
     displayNameUpdateError,
+    isEditingDisplayName,
+    newDisplayName,
+    unlimitedWinRate,
+    dailyWinRate,
+    dailyAverageScore,
+    startEditingDisplayName,
+    cancelEditingDisplayName,
+    changeDisplayName,
     requestDisplayNameUpdate,
-    clearDisplayNameUpdateError,
     logout
 }) {
     const navigate = useNavigate();
-
-    const [isEditingName, setIsEditingName] = useState(false);
-    const [newDisplayName, setNewDisplayName] = useState("");
-    const [pendingDisplayName, setPendingDisplayName] = useState("");
 
     useEffect(() => {
         if (user === null) {
@@ -43,69 +58,8 @@ function ProfilePresenter({
         }
     }, [user, navigate]);
 
-    useEffect(() => {
-        if (
-            pendingDisplayName &&
-            profile?.displayName === pendingDisplayName
-        ) {
-            setIsEditingName(false);
-            setPendingDisplayName("");
-            setNewDisplayName("");
-        }
-    }, [profile?.displayName, pendingDisplayName]);
-
     if (user === undefined || user === null) {
         return null;
-    }
-
-    const stats = {
-        unlimitedGamesPlayed:
-            profile?.stats?.unlimitedGamesPlayed ?? 0,
-
-        unlimitedGamesWon:
-            profile?.stats?.unlimitedGamesWon ?? 0,
-
-        totalScore:
-            profile?.stats?.totalScore ?? 0,
-
-        bestScore:
-            profile?.stats?.bestScore ?? 0,
-
-        dailyGamesPlayed:
-            profile?.stats?.dailyGamesPlayed ?? 0,
-
-        dailyGamesWon:
-            profile?.stats?.dailyGamesWon ?? 0,
-
-        dailyTotalScore:
-            profile?.stats?.dailyTotalScore ?? 0,
-
-        dailyBestScore:
-            profile?.stats?.dailyBestScore ?? 0
-    };
-
-    function handleStartEditing() {
-        clearDisplayNameUpdateError();
-        setNewDisplayName(profile?.displayName ?? "");
-        setIsEditingName(true);
-    }
-
-    function handleCancelEditing() {
-        clearDisplayNameUpdateError();
-        setIsEditingName(false);
-        setNewDisplayName("");
-        setPendingDisplayName("");
-    }
-
-    function handleSaveDisplayName() {
-        const cleanedName = newDisplayName.trim();
-
-        if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanedName)) {
-            return;
-        }
-
-        setPendingDisplayName(cleanedName);
-        requestDisplayNameUpdate(cleanedName);
     }
 
     return (
@@ -116,14 +70,19 @@ function ProfilePresenter({
             stats={stats}
             loading={loading}
             error={error}
-            isEditingName={isEditingName}
+            isEditingName={isEditingDisplayName}
             newDisplayName={newDisplayName}
             updatingDisplayName={updatingDisplayName}
             displayNameUpdateError={displayNameUpdateError}
-            onStartEditing={handleStartEditing}
-            onCancelEditing={handleCancelEditing}
-            onDisplayNameChange={setNewDisplayName}
-            onSaveDisplayName={handleSaveDisplayName}
+            unlimitedWinRate={unlimitedWinRate}
+            dailyWinRate={dailyWinRate}
+            dailyAverageScore={dailyAverageScore}
+            onStartEditing={startEditingDisplayName}
+            onCancelEditing={cancelEditingDisplayName}
+            onDisplayNameChange={changeDisplayName}
+            onSaveDisplayName={() =>
+                requestDisplayNameUpdate(newDisplayName.trim())
+            }
             onHome={() => navigate("/")}
             onLeaderboard={() => navigate("/leaderboard")}
             onProfile={() => navigate("/profile")}
@@ -136,18 +95,37 @@ function mapStateToProps(state) {
     return {
         user: selectAuthUser(state),
         profile: selectUserProfile(state),
+        stats: selectProfileStats(state),
         loading: selectProfileLoading(state),
         error: selectProfileError(state),
         updatingDisplayName: selectUpdatingDisplayName(state),
-        displayNameUpdateError: selectDisplayNameUpdateError(state)
+        displayNameUpdateError: selectDisplayNameUpdateError(state),
+        isEditingDisplayName: selectIsEditingDisplayName(state),
+        newDisplayName: selectNewDisplayName(state),
+        unlimitedWinRate: selectUnlimitedWinRate(state),
+        dailyWinRate: selectDailyWinRate(state),
+        dailyAverageScore: selectDailyAverageScore(state)
     };
 }
 
-const mapDispatchToProps = {
-    requestDisplayNameUpdate: displayNameUpdateRequested,
-    clearDisplayNameUpdateError: displayNameUpdateErrorCleared,
-    logout: logoutUser
-};
+function mapDispatchToProps(dispatch) {
+    return {
+        startEditingDisplayName: () =>
+            dispatch(displayNameEditStarted()),
+
+        cancelEditingDisplayName: () =>
+            dispatch(displayNameEditCancelled()),
+
+        changeDisplayName: (value) =>
+            dispatch(displayNameEditValueChanged(value)),
+
+        requestDisplayNameUpdate: (value) =>
+            dispatch(displayNameUpdateRequested(value)),
+
+        logout: () =>
+            dispatch(logoutUser())
+    };
+}
 
 export default connect(
     mapStateToProps,

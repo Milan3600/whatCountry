@@ -186,6 +186,36 @@
     overflow-wrap: anywhere;
 }
 
+/* UNLIMITED STATISTICS */
+
+.profile-stat-unlimited .profile-stat {
+    background: #9bb9c5;
+    border-color: rgba(220, 235, 239, 0.35);
+}
+
+.profile-stat-unlimited .profile-stat span {
+    color: #405963;
+}
+
+.profile-stat-unlimited .profile-stat strong {
+    color: #263b43;
+}
+
+/* DAILY STATISTICS */
+
+.profile-stat-daily .profile-stat {
+    background: #d7cba8;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.profile-stat-daily .profile-stat span {
+    color: #665f4b;
+}
+
+.profile-stat-daily .profile-stat strong {
+    color: #28372a;
+}
+
 .profile-status {
     padding: 24px 12px;
     color: #c6c5b5;

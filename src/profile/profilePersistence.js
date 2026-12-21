@@ -7,7 +7,7 @@ import {
     runTransaction
 } from "firebase/firestore";
 
-import { db } from "./firebaseConfig.js";
+import { db } from "../app/firebaseConfig.js";
 
 const INITIAL_STATS = {
     unlimitedGamesPlayed: 0,
@@ -223,94 +223,42 @@ export async function saveUnlimitedGameResult(user, gameResult) {
     }
 
     const userRef = doc(db, "users", user.uid);
-    const snapshot = await getDoc(userRef);
 
-    const existingProfile = snapshot.exists()
-        ? snapshot.data()
-        : {};
+    return runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(userRef);
 
-    const currentStats = mergeStats(existingProfile.stats);
+        if (!snapshot.exists()) {
+            throw new Error("Your user profile could not be found.");
+        }
 
-    const score = gameResult.score ?? 0;
-    const won = gameResult.status === "won";
+        const currentStats = mergeStats(snapshot.data().stats);
 
-    const updatedStats = {
-        ...currentStats,
+        const score = Number(gameResult.score ?? 0);
 
-        unlimitedGamesPlayed:
-            currentStats.unlimitedGamesPlayed + 1,
+        if (!Number.isFinite(score) || score < 0) {
+            throw new Error("The game score is invalid.");
+        }
 
-        unlimitedGamesWon:
-            currentStats.unlimitedGamesWon + (won ? 1 : 0),
+        const won = gameResult.status === "won";
 
-        totalScore:
-            currentStats.totalScore + score,
+        const updatedStats = {
+            ...currentStats,
+            unlimitedGamesPlayed:
+                currentStats.unlimitedGamesPlayed + 1,
+            unlimitedGamesWon:
+                currentStats.unlimitedGamesWon + (won ? 1 : 0),
+            totalScore:
+                currentStats.totalScore + score,
+            bestScore: Math.max(currentStats.bestScore, score)
+        };
 
-        bestScore: Math.max(
-            currentStats.bestScore,
-            score
-        )
-    };
-
-    await setDoc(
-        userRef,
-        {
+        transaction.update(userRef, {
             stats: updatedStats,
             updatedAt: serverTimestamp()
-        },
-        { merge: true }
-    );
+        });
 
-    return updatedStats;
-}
-
-export async function loadDailyGameProgress(user, dateKey) {
-    if (!user?.uid || !dateKey) {
-        return null;
-    }
-
-    const dailyGameRef = doc(
-        db,
-        "users",
-        user.uid,
-        "dailyGames",
-        dateKey
-    );
-
-    const snapshot = await getDoc(dailyGameRef);
-
-    if (!snapshot.exists()) {
-        return null;
-    }
-
-    return makeSerializable(snapshot.data());
-}
-
-export async function saveDailyGameProgress(
-    user,
-    dateKey,
-    progress
-) {
-    if (!user?.uid || !dateKey || !progress) {
-        return;
-    }
-
-    const dailyGameRef = doc(
-        db,
-        "users",
-        user.uid,
-        "dailyGames",
-        dateKey
-    );
-
-    await setDoc(
-        dailyGameRef,
-        {
-            ...progress,
-            updatedAt: serverTimestamp()
-        },
-        { merge: true }
-    );
+        return updatedStats;
+    });
 }
 
 // Record personal Daily statistics exactly once.
@@ -406,109 +354,6 @@ export async function recordDailyGameResult(
         });
 
         return updatedStats;
-    });
-}
-
-// Submit a completed Daily result to the shared leaderboard.
-export async function submitDailyLeaderboardResult(
-    user,
-    dateKey,
-    result
-) {
-    if (!user?.uid) {
-        throw new Error(
-            "You must be signed in to submit a leaderboard result."
-        );
-    }
-
-    if (
-        typeof dateKey !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
-    ) {
-        throw new Error("The Daily challenge date is invalid.");
-    }
-
-    if (!result || !["won", "lost"].includes(result.status)) {
-        throw new Error(
-            "Only completed Daily challenges can be submitted."
-        );
-    }
-
-    const score = Number(result.score);
-    const elapsedTimeMs = Number(result.elapsedTimeMs);
-    const guessesUsed = Number(result.guessesUsed);
-
-    if (!Number.isFinite(score) || score < 0) {
-        throw new Error("The leaderboard score is invalid.");
-    }
-
-    if (
-        !Number.isFinite(elapsedTimeMs) ||
-        elapsedTimeMs < 0
-    ) {
-        throw new Error("The completion time is invalid.");
-    }
-
-    if (
-        !Number.isInteger(guessesUsed) ||
-        guessesUsed < 1 ||
-        guessesUsed > 5
-    ) {
-        throw new Error("The number of guesses is invalid.");
-    }
-
-    const userRef = doc(db, "users", user.uid);
-
-    const resultRef = doc(
-        db,
-        "dailyLeaderboards",
-        dateKey,
-        "results",
-        user.uid
-    );
-
-    return runTransaction(db, async (transaction) => {
-        const userSnapshot = await transaction.get(userRef);
-        const resultSnapshot = await transaction.get(resultRef);
-
-        if (!userSnapshot.exists()) {
-            throw new Error("Your user profile could not be found.");
-        }
-
-        if (resultSnapshot.exists()) {
-            return {
-                submitted: false,
-                alreadySubmitted: true
-            };
-        }
-
-        const displayName = userSnapshot.data().displayName;
-
-        if (
-            typeof displayName !== "string" ||
-            displayName.trim().length < 3
-        ) {
-            throw new Error(
-                "Please set a valid username before submitting a leaderboard result."
-            );
-        }
-
-        const leaderboardResult = {
-            uid: user.uid,
-            displayName: displayName.trim(),
-            score,
-            elapsedTimeMs,
-            guessesUsed,
-            status: result.status,
-            completedAt: serverTimestamp()
-        };
-
-        transaction.set(resultRef, leaderboardResult);
-
-        return {
-            submitted: true,
-            alreadySubmitted: false
-        };
     });
 }
 

@@ -1,6 +1,5 @@
 
 import { useState, useEffect, useRef } from "react";
-import "./game.css";
 
 // Displays a silhouette with its own loading and error state.
 function SilhouetteImage({ src, alt, imageClassName }) {
@@ -23,7 +22,9 @@ function SilhouetteImage({ src, alt, imageClassName }) {
             )}
 
             <img
-                className={`${imageClassName} ${
+                className={`${
+                    imageClassName
+                } ${
                     imageStatus === "loaded"
                         ? "silhouette-loaded"
                         : "silhouette-hidden"
@@ -44,51 +45,36 @@ function formatElapsedTime(totalSeconds) {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export default function GameView({
-    pageStatus,
-    loadingMessage,
+export default function ActiveGameView({
     mode,
-    dailyProgressError,
-    dailyCountdown,
-    status,
-    error,
-    guessError,
-    guessFeedback,
+    elapsedTime,
     clue,
     revealedClueCount,
-    maxGuesses,
     guesses,
+    maxGuesses,
     currentGuess,
     countrySuggestions,
-    onGuessChange,
-    onSelectSuggestion,
-    onSubmitGuess,
+    guessError,
+    suggestedCountryName,
+    guessFeedback,
+    neighbourHintLevel,
+    onBackHome,
     onPreviousClue,
     onNextClue,
-    onPlayAgain,
     onRevealNeighbourOutlines,
     onRevealNeighbourNames,
-    onBackHome,
-    neighbourHintLevel,
-    score,
-    scoreBreakdown,
-    mysteryCountryName,
-    mysteryCountryFlagImage,
-    mysteryCountryFlag,
-    elapsedTime
+    onGuessChange,
+    onSelectSuggestion,
+    onCloseSuggestions,
+    onSubmitGuess,
+    onSubmitSuggestedCountry
 }) {
-    const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
     const [suggestionsMaxHeight, setSuggestionsMaxHeight] = useState(220);
     const [dropdownOpen, setDropdownOpen] = useState(true);
 
     const guessInputWrapperRef = useRef(null);
 
     const formattedTime = formatElapsedTime(elapsedTime);
-    const isDaily = mode === "daily";
-
-    const pageClass = isDaily
-        ? "game-page game-page-daily"
-        : "game-page game-page-unlimited";
 
     // Close the dropdown when clicking outside the input and suggestions.
     useEffect(() => {
@@ -147,303 +133,32 @@ export default function GameView({
         };
     }, [countrySuggestions.length]);
 
-    // Country-data and game-loading screens.
-    if (
-        pageStatus === "countries-loading" ||
-        pageStatus === "game-loading"
-    ) {
-        const message = pageStatus === "countries-loading"
-            ? "Loading countries..."
-            : loadingMessage || "Starting your game...";
+    // Close country suggestions when clicking outside the input and dropdown.
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                guessInputWrapperRef.current &&
+                !guessInputWrapperRef.current.contains(event.target)
+            ) {
+                onCloseSuggestions();
+            }
+        }
 
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>{isDaily ? "Daily Challenge" : "Unlimited Mode"}</h1>
+        document.addEventListener("mousedown", handleClickOutside);
 
-                    <div className="game-loading-indicator" role="status">
-                        <span
-                            className="silhouette-spinner"
-                            aria-hidden="true"
-                        />
-                        <p>{message}</p>
-                    </div>
-                </div>
-            </main>
-        );
-    }
-
-    // Country-data loading failure.
-    if (pageStatus === "countries-failed") {
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>Could not load countries</h1>
-                    <p>Please refresh the page and try again.</p>
-
-                    <button
-                        type="button"
-                        className="game-primary-button"
-                        onClick={onBackHome}
-                    >
-                        Back to Home
-                    </button>
-                </div>
-            </main>
-        );
-    }
-
-    // Daily progress could not be restored.
-    if (pageStatus === "daily-progress-failed") {
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>Daily challenge unavailable</h1>
-                    <p>
-                        {dailyProgressError ||
-                            "Could not load your saved Daily challenge."}
-                    </p>
-                    <p>
-                        Your saved attempt has not been replaced.
-                        Please try again later.
-                    </p>
-
-                    <button
-                        type="button"
-                        className="game-primary-button"
-                        onClick={onBackHome}
-                    >
-                        Back to Home
-                    </button>
-                </div>
-            </main>
-        );
-    }
-
-    // Unsupported game mode.
-    if (pageStatus === "daily-unavailable") {
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>Game mode unavailable</h1>
-                    <p>This game mode is not available.</p>
-
-                    <button
-                        type="button"
-                        className="game-primary-button"
-                        onClick={onBackHome}
-                    >
-                        Back to Home
-                    </button>
-                </div>
-            </main>
-        );
-    }
-
-    // Game initialization failure.
-    if (status === "failed") {
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>Something went wrong</h1>
-                    <p>{error}</p>
-
-                    <button
-                        type="button"
-                        className="game-primary-button"
-                        onClick={onPlayAgain}
-                    >
-                        Try again
-                    </button>
-
-                    <button
-                        type="button"
-                        className="game-home-link"
-                        onClick={onBackHome}
-                    >
-                        Back to Home
-                    </button>
-                </div>
-            </main>
-        );
-    }
-
-    // Completed game result screen.
-    if (status === "won" || status === "lost") {
-        return (
-            <main className={pageClass}>
-                <div className="game-result-card">
-                    <p className="game-eyebrow">
-                        {isDaily
-                            ? "DAILY CHALLENGE COMPLETED"
-                            : status === "won"
-                                ? "CONGRATULATIONS!"
-                                : "BETTER LUCK NEXT TIME"}
-                    </p>
-
-                    <h1>
-                        {status === "won"
-                            ? "You got it!"
-                            : "Game over!"}
-                    </h1>
-
-                    <div className="result-country">
-                        {mysteryCountryFlagImage ? (
-                            <img
-                                className="result-country-flag"
-                                src={mysteryCountryFlagImage}
-                                alt={`${mysteryCountryName} flag`}
-                            />
-                        ) : (
-                            <span
-                                className="result-country-flag-emoji"
-                                aria-hidden="true"
-                            >
-                                {mysteryCountryFlag}
-                            </span>
-                        )}
-
-                        <h2>{mysteryCountryName}</h2>
-                    </div>
-
-                    {status === "won" ? (
-                        <>
-                            <p className="game-result-score">
-                                Your score: <strong>{score}</strong>
-                            </p>
-
-                            {scoreBreakdown && (
-                                <section className="score-breakdown">
-                                    <button
-                                        type="button"
-                                        className="score-breakdown-toggle"
-                                        onClick={() =>
-                                            setShowScoreBreakdown(
-                                                (visible) => !visible
-                                            )
-                                        }
-                                        aria-expanded={showScoreBreakdown}
-                                    >
-                                        {showScoreBreakdown
-                                            ? "Hide"
-                                            : "How was my score calculated?"}
-
-                                        <span aria-hidden="true">
-                                            {showScoreBreakdown ? " ▲" : " ▼"}
-                                        </span>
-                                    </button>
-
-                                    {showScoreBreakdown && (
-                                        <div className="score-breakdown-details">
-                                            <div className="score-breakdown-row">
-                                                <span>Starting score</span>
-                                                <span>
-                                                    +{scoreBreakdown.startingScore}
-                                                </span>
-                                            </div>
-
-                                            <div className="score-breakdown-row">
-                                                <span>
-                                                    Wrong guesses (
-                                                    {scoreBreakdown.wrongGuessCount})
-                                                </span>
-                                                <span>
-                                                    −{scoreBreakdown.wrongGuessPenalty}
-                                                </span>
-                                            </div>
-
-                                            <div className="score-breakdown-row">
-                                                <span>
-                                                    Time (
-                                                    {scoreBreakdown.elapsedIntervals}
-                                                    {" "}× 10 seconds)
-                                                </span>
-                                                <span>
-                                                    −{scoreBreakdown.timePenalty}
-                                                </span>
-                                            </div>
-
-                                            <div className="score-breakdown-row">
-                                                <span>
-                                                    Neighbour hints (
-                                                    {scoreBreakdown.hintCount})
-                                                </span>
-                                                <span>
-                                                    −{scoreBreakdown.hintPenalty}
-                                                </span>
-                                            </div>
-
-                                            <div className="score-breakdown-row score-breakdown-total">
-                                                <strong>Final score</strong>
-                                                <strong>
-                                                    {scoreBreakdown.finalScore}
-                                                </strong>
-                                            </div>
-                                        </div>
-                                    )}
-                                </section>
-                            )}
-                        </>
-                    ) : (
-                        <p>You used all your guesses.</p>
-                    )}
-
-                    <p className="game-result-time">
-                        {formattedTime}
-                    </p>
-
-                    {isDaily && (
-                        <section className="daily-completion-message">
-                            <h2>Come back tomorrow!</h2>
-                            <p>Your next Daily challenge starts in:</p>
-                            <p className="daily-countdown">
-                                <strong>{dailyCountdown}</strong>
-                            </p>
-                        </section>
-                    )}
-
-                    {!isDaily && (
-                        <button
-                            type="button"
-                            className="game-primary-button"
-                            onClick={onPlayAgain}
-                        >
-                            Play again
-                        </button>
-                    )}
-
-                    <button
-                        type="button"
-                        className="game-home-link"
-                        onClick={onBackHome}
-                    >
-                        Back to Home
-                    </button>
-                </div>
-            </main>
-        );
-    }
-
-    // The game is ready, but its clue data is not available yet.
-    if (!clue) {
-        return (
-            <main className={`${pageClass} game-status-page`}>
-                <div className="game-message-card">
-                    <h1>{isDaily ? "Daily Challenge" : "Unlimited Mode"}</h1>
-
-                    <div className="game-loading-indicator" role="status">
-                        <span
-                            className="silhouette-spinner"
-                            aria-hidden="true"
-                        />
-                        <p>Preparing your clues...</p>
-                    </div>
-                </div>
-            </main>
-        );
-    }
+        return () => {
+            document.removeEventListener(
+                "mousedown",
+                handleClickOutside
+            );
+        };
+    }, [onCloseSuggestions]);
 
     const neighbouringCountries = clue.neighbouringCountries ?? [];
+
+    const pageClass = mode === "daily"
+        ? "game-page game-page-daily"
+        : "game-page game-page-unlimited";
 
     return (
         <main className={pageClass}>
@@ -462,7 +177,9 @@ export default function GameView({
                     </p>
 
                     <h1>
-                        {isDaily ? "Daily Challenge" : "Unlimited Mode"}
+                        {mode === "daily"
+                            ? "Daily Challenge"
+                            : "Unlimited Mode"}
                     </h1>
 
                     <p>Guess the mystery country using the clues below.</p>
@@ -555,7 +272,10 @@ export default function GameView({
 
                                         {neighbourHintLevel >= 2 && (
                                             <p className="neighbour-hints-complete">
-                                                All neighbouring countries revealed.
+                                                All {neighbouringCountries.length} neighbouring{" "}
+                                                {neighbouringCountries.length === 1
+                                                    ? "country"
+                                                    : "countries"} revealed.
                                             </p>
                                         )}
                                     </>
@@ -655,7 +375,25 @@ export default function GameView({
 
                     {guessError && (
                         <p className="guess-error" role="alert">
-                            {guessError}
+                            {suggestedCountryName ? (
+                                <>
+                                    Did you mean{" "}
+                                    <button
+                                        type="button"
+                                        className="guess-error-suggestion"
+                                        onClick={() =>
+                                            onSubmitSuggestedCountry(
+                                                suggestedCountryName
+                                            )
+                                        }
+                                    >
+                                        {suggestedCountryName}
+                                    </button>
+                                    ?
+                                </>
+                            ) : (
+                                guessError
+                            )}
                         </p>
                     )}
 

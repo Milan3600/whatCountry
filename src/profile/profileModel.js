@@ -1,5 +1,5 @@
 
-import { createSlice } from "@reduxjs/toolkit";
+import { createSelector, createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
     profile: null,
@@ -13,7 +13,10 @@ const initialState = {
     saveDailyGameError: null,
 
     updatingDisplayName: false,
-    displayNameUpdateError: null
+    displayNameUpdateError: null,
+
+    isEditingDisplayName: false,
+    newDisplayName: ""
 };
 
 const userProfileSlice = createSlice({
@@ -40,6 +43,9 @@ const userProfileSlice = createSlice({
 
             state.updatingDisplayName = false;
             state.displayNameUpdateError = null;
+
+            state.isEditingDisplayName = false;
+            state.newDisplayName = "";
         },
 
         profileLoading: (state) => {
@@ -90,6 +96,22 @@ const userProfileSlice = createSlice({
             state.saveDailyGameError = action.payload;
         },
 
+        displayNameEditStarted: (state) => {
+            state.isEditingDisplayName = true;
+            state.newDisplayName = state.profile?.displayName ?? "";
+            state.displayNameUpdateError = null;
+        },
+
+        displayNameEditCancelled: (state) => {
+            state.isEditingDisplayName = false;
+            state.newDisplayName = "";
+            state.displayNameUpdateError = null;
+        },
+
+        displayNameEditValueChanged: (state, action) => {
+            state.newDisplayName = action.payload;
+        },
+
         displayNameUpdateRequested: (state) => {
             state.updatingDisplayName = true;
             state.displayNameUpdateError = null;
@@ -102,6 +124,9 @@ const userProfileSlice = createSlice({
 
             state.updatingDisplayName = false;
             state.displayNameUpdateError = null;
+
+            state.isEditingDisplayName = false;
+            state.newDisplayName = "";
         },
 
         displayNameUpdateFailed: (state, action) => {
@@ -129,12 +154,17 @@ export const {
     dailyGameResultSaveSucceeded,
     dailyGameResultSaveFailed,
 
+    displayNameEditStarted,
+    displayNameEditCancelled,
+    displayNameEditValueChanged,
+
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
     displayNameUpdateFailed,
     displayNameUpdateErrorCleared
 } = userProfileSlice.actions;
 
+// Basic profile selectors.
 export const selectUserProfile = (state) =>
     state.userProfile.profile;
 
@@ -144,16 +174,82 @@ export const selectProfileLoading = (state) =>
 export const selectProfileError = (state) =>
     state.userProfile.error;
 
+// Profile statistics.
+export const selectProfileStats = createSelector(
+    [selectUserProfile],
+    (profile) => ({
+        unlimitedGamesPlayed:
+            profile?.stats?.unlimitedGamesPlayed ?? 0,
+        unlimitedGamesWon:
+            profile?.stats?.unlimitedGamesWon ?? 0,
+        totalScore:
+            profile?.stats?.totalScore ?? 0,
+        bestScore:
+            profile?.stats?.bestScore ?? 0,
+
+        dailyGamesPlayed:
+            profile?.stats?.dailyGamesPlayed ?? 0,
+        dailyGamesWon:
+            profile?.stats?.dailyGamesWon ?? 0,
+        dailyTotalScore:
+            profile?.stats?.dailyTotalScore ?? 0,
+        dailyBestScore:
+            profile?.stats?.dailyBestScore ?? 0
+    })
+);
+
+export const selectUnlimitedWinRate = createSelector(
+    [selectProfileStats],
+    (stats) => stats.unlimitedGamesPlayed > 0
+        ? Math.round(
+            (stats.unlimitedGamesWon / stats.unlimitedGamesPlayed) * 100
+        )
+        : 0
+);
+
+export const selectDailyWinRate = createSelector(
+    [selectProfileStats],
+    (stats) => stats.dailyGamesPlayed > 0
+        ? Math.round(
+            (stats.dailyGamesWon / stats.dailyGamesPlayed) * 100
+        )
+        : 0
+);
+
+export const selectDailyAverageScore = createSelector(
+    [selectProfileStats],
+    (stats) => stats.dailyGamesPlayed > 0
+        ? Math.round(
+            (stats.dailyTotalScore / stats.dailyGamesPlayed) * 10
+        ) / 10
+        : 0
+);
+
+// Unlimited result saving.
+export const selectSavingGameResult = (state) =>
+    state.userProfile.savingGameResult;
+
+export const selectSaveGameError = (state) =>
+    state.userProfile.saveGameError;
+
+// Daily result saving.
+export const selectSavingDailyGameResult = (state) =>
+    state.userProfile.savingDailyGameResult;
+
+export const selectSaveDailyGameError = (state) =>
+    state.userProfile.saveDailyGameError;
+
+// Display name updates.
 export const selectUpdatingDisplayName = (state) =>
     state.userProfile.updatingDisplayName;
 
 export const selectDisplayNameUpdateError = (state) =>
     state.userProfile.displayNameUpdateError;
 
-export const selectSavingDailyGameResult = (state) =>
-    state.userProfile.savingDailyGameResult;
+export const selectIsEditingDisplayName = (state) =>
+    state.userProfile.isEditingDisplayName;
 
-export const selectSaveDailyGameError = (state) =>
-    state.userProfile.saveDailyGameError;
+export const selectNewDisplayName = (state) =>
+    state.userProfile.newDisplayName;
 
 export default userProfileSlice.reducer;

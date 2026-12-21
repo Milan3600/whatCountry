@@ -1,14 +1,16 @@
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
-import { selectAuthUser, logoutUser } from "../auth/authModel.js";
+import { selectAuthUser } from "../auth/authModel.js";
 
 import {
-    selectLeaderboardView,
+    logoutUser
+} from "../store/applicationStateModel.js";
+
+import {
     selectLeaderboardDate,
-    selectLeaderboardResults,
     selectLeaderboardCountryName,
     selectLeaderboardPersonalChallengeStatus,
     selectLeaderboardLoading,
@@ -16,31 +18,23 @@ import {
     selectAvailableLeaderboardDates,
     selectLeaderboardDatesLoading,
     selectLeaderboardDatesError,
-    selectAllTimeLeaderboardResults,
     selectAllTimeLeaderboardLoading,
     selectAllTimeLeaderboardError,
-    leaderboardViewChanged,
+    selectDailyLeaderboardRows,
+    selectAllTimeLeaderboardRows,
     leaderboardLoadRequested,
     leaderboardDatesLoadRequested,
     leaderboardAllTimeLoadRequested
 } from "./leaderboardModel.js";
 
 import LeaderboardView from "./leaderboardView.jsx";
+import LeaderboardMenuView from "./leaderboardMenuView.jsx";
+import LeaderboardCalendarView from "./leaderboardCalendarView.jsx";
+import DailyLeaderboardView from "./dailyLeaderboardView.jsx";
+import AllTimeLeaderboardView from "./allTimeLeaderboardView.jsx";
 
 function getTodayDateKey() {
     return new Date().toISOString().slice(0, 10);
-}
-
-function formatTime(milliseconds) {
-    if (!Number.isFinite(Number(milliseconds))) {
-        return "—";
-    }
-
-    const totalSeconds = Number(milliseconds) / 1000;
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = (totalSeconds % 60).toFixed(1);
-
-    return `${minutes}:${seconds.padStart(4, "0")}`;
 }
 
 function formatDate(dateKey) {
@@ -56,9 +50,8 @@ function formatDate(dateKey) {
 
 function LeaderboardPresenter({
     user,
-    view,
     dateKey,
-    results,
+    dailyRows,
     countryName,
     personalChallengeStatus,
     dailyLoading,
@@ -66,16 +59,18 @@ function LeaderboardPresenter({
     availableDates,
     datesLoading,
     datesError,
-    allTimeResults,
+    allTimeRows,
     allTimeLoading,
     allTimeError,
-    changeView,
     loadLeaderboard,
     loadDates,
     loadAllTime,
     logout
 }) {
     const navigate = useNavigate();
+    const [view, setView] = useState("menu");
+    const [calendarReturnView, setCalendarReturnView] =
+        useState("menu");
 
     useEffect(() => {
         if (user === null) {
@@ -93,58 +88,41 @@ function LeaderboardPresenter({
         return null;
     }
 
-    const dailyRows = results.map((result, index) => ({
-        ...result,
-        id: result.uid,
-        rank: index + 1,
-        displayName:
-            result.uid === user.uid
-                ? `${result.displayName} (You)`
-                : result.displayName,
-        completionTime: formatTime(result.elapsedTimeMs)
-    }));
-
-    const allTimeRows = allTimeResults.map((result, index) => ({
-        ...result,
-        id: result.uid,
-        rank: index + 1,
-        displayName:
-            result.uid === user.uid
-                ? `${result.displayName} (You)`
-                : result.displayName,
-        averageScoreDisplay: Number(result.averageScore).toFixed(1),
-        averageTimeDisplay: formatTime(result.averageTimeMs),
-        averageGuessesDisplay:
-            result.averageGuessesToWin === null
-                ? "—"
-                : Number(result.averageGuessesToWin).toFixed(1)
-    }));
+    const todayDateKey = getTodayDateKey();
 
     function handleShowToday() {
-        const today = getTodayDateKey();
-
-        changeView("today");
-        loadLeaderboard(today);
+        setView("today");
+        loadLeaderboard(todayDateKey);
     }
 
     function handleShowDateSelection() {
-        changeView("select-day");
+        setCalendarReturnView(
+            view === "daily" || view === "today"
+                ? view
+                : "menu"
+        );
+
+        setView("select-day");
     }
 
     function handleShowAllTime() {
-        changeView("all-time");
+        setView("all-time");
         loadAllTime();
     }
 
     function handleDateChange(newDate) {
         if (newDate) {
             loadLeaderboard(newDate);
-            changeView("daily");
+            setView("daily");
         }
     }
 
     function handleBackToMenu() {
-        changeView("menu");
+        setView("menu");
+    }
+
+    function handleBackFromCalendar() {
+        setView(calendarReturnView);
     }
 
     function handleRefreshDaily() {
@@ -163,46 +141,81 @@ function LeaderboardPresenter({
         }
     }
 
+    // The Presenter selects which screen View to render.
+    let screenView;
+
+    if (view === "menu") {
+        screenView = (
+            <LeaderboardMenuView
+                onShowToday={handleShowToday}
+                onShowDateSelection={handleShowDateSelection}
+                onShowAllTime={handleShowAllTime}
+            />
+        );
+    } else if (view === "select-day") {
+        screenView = (
+            <LeaderboardCalendarView
+                todayDateKey={todayDateKey}
+                selectedDateKey={dateKey}
+                availableDates={availableDates}
+                datesLoading={datesLoading}
+                datesError={datesError}
+                onDateChange={handleDateChange}
+                onBackToMenu={handleBackFromCalendar}
+            />
+        );
+    } else if (view === "today" || view === "daily") {
+        screenView = (
+            <DailyLeaderboardView
+                user={user}
+                dateKey={dateKey}
+                todayDateKey={todayDateKey}
+                dateLabel={formatDate(dateKey)}
+                rows={dailyRows}
+                countryName={countryName}
+                personalChallengeStatus={personalChallengeStatus}
+                dailyLoading={dailyLoading}
+                dailyError={dailyError}
+                onRefreshDaily={handleRefreshDaily}
+                onBackToMenu={handleBackToMenu}
+                onSelectAnotherDate={handleShowDateSelection}
+            />
+        );
+    } else if (view === "all-time") {
+        screenView = (
+            <AllTimeLeaderboardView
+                user={user}
+                rows={allTimeRows}
+                allTimeLoading={allTimeLoading}
+                allTimeError={allTimeError}
+                onRefreshAllTime={handleRefreshAllTime}
+                onBackToMenu={handleBackToMenu}
+            />
+        );
+    }
+
     return (
         <LeaderboardView
             user={user}
-            view={view}
-            dateKey={dateKey}
-            todayDateKey={getTodayDateKey()}
-            dateLabel={formatDate(dateKey)}
-            rows={dailyRows}
-            allTimeRows={allTimeRows}
-            countryName={countryName}
-            personalChallengeStatus={personalChallengeStatus}
-            availableDates={availableDates}
-            dailyLoading={dailyLoading}
-            dailyError={dailyError}
-            datesLoading={datesLoading}
-            datesError={datesError}
-            allTimeLoading={allTimeLoading}
-            allTimeError={allTimeError}
-            onShowToday={handleShowToday}
-            onShowDateSelection={handleShowDateSelection}
-            onShowAllTime={handleShowAllTime}
-            onDateChange={handleDateChange}
-            onRefreshDaily={handleRefreshDaily}
-            onRefreshAllTime={handleRefreshAllTime}
             onBackToMenu={handleBackToMenu}
             onHome={() => navigate("/")}
             onProfile={() => navigate("/profile")}
             onLogout={handleLogout}
-        />
+        >
+            {screenView}
+        </LeaderboardView>
     );
 }
 
 function mapStateToProps(state) {
-    return {
-        user: selectAuthUser(state),
+    const user = selectAuthUser(state);
+    const userId = user?.uid;
 
-        view: selectLeaderboardView(state),
+    return {
+        user,
 
         dateKey: selectLeaderboardDate(state),
-        results: selectLeaderboardResults(state),
+        dailyRows: selectDailyLeaderboardRows(state, userId),
         countryName: selectLeaderboardCountryName(state),
         personalChallengeStatus:
             selectLeaderboardPersonalChallengeStatus(state),
@@ -213,14 +226,13 @@ function mapStateToProps(state) {
         datesLoading: selectLeaderboardDatesLoading(state),
         datesError: selectLeaderboardDatesError(state),
 
-        allTimeResults: selectAllTimeLeaderboardResults(state),
+        allTimeRows: selectAllTimeLeaderboardRows(state, userId),
         allTimeLoading: selectAllTimeLeaderboardLoading(state),
         allTimeError: selectAllTimeLeaderboardError(state)
     };
 }
 
 const mapDispatchToProps = {
-    changeView: leaderboardViewChanged,
     loadLeaderboard: leaderboardLoadRequested,
     loadDates: leaderboardDatesLoadRequested,
     loadAllTime: leaderboardAllTimeLoadRequested,

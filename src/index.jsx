@@ -2,14 +2,15 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 
-import AppPresenter from "./app/appPresenter.jsx";
+import "./app/app.css";
+
+import App from "./app/app.jsx";
 
 import {
     store,
-    initializeApplication
-} from "./app/applicationStateModel.js";
-
-import { startAuthListener } from "./auth/authModel.js";
+    initializeApplication,
+    startAuthListener
+} from "./store/applicationStateModel.js";
 
 // Start listening for Firebase authentication changes.
 store.dispatch(startAuthListener());
@@ -22,7 +23,7 @@ const root = createRoot(document.getElementById("root"));
 root.render(
     <React.StrictMode>
         <Provider store={store}>
-            <AppPresenter />
+            <App />
         </Provider>
     </React.StrictMode>
 );

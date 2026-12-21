@@ -3,56 +3,6 @@
    Leaderboard page
 -------------------------------------------------- */
 
-.leaderboard-page {
-    color: #f1eee3;
-}
-
-.leaderboard-content {
-    width: min(1100px, calc(100% - 40px));
-    margin: 0 auto;
-    padding: 28px 0 64px;
-}
-
-.leaderboard-home-link,
-.leaderboard-back-link {
-    display: inline-block;
-    padding: 8px 0;
-    border: none;
-    background: transparent;
-    color: #d7cba8;
-    font: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    text-decoration: none;
-}
-
-.leaderboard-home-link {
-    margin-bottom: 18px;
-}
-
-.leaderboard-home-link:hover,
-.leaderboard-back-link:hover {
-    color: #fff4d4;
-    text-decoration: underline;
-}
-
-.leaderboard-panel {
-    width: 100%;
-    padding: 36px;
-    border: 1px solid rgba(220, 210, 175, 0.2);
-    border-radius: 18px;
-    background: rgba(12, 25, 19, 0.78);
-    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.2);
-    box-sizing: border-box;
-}
-
-.leaderboard-panel h1 {
-    margin: 8px 0 12px;
-    color: #f1eee3;
-    text-align: center;
-    font-size: clamp(28px, 4vw, 38px);
-}
-
 .leaderboard-eyebrow {
     margin: 12px 0 0;
     color: #c6c5b5;
@@ -382,8 +332,6 @@
     color: #24382e;
 }
 
-/* Grid root */
-
 .leaderboard-grid .MuiDataGrid-root {
     border: none !important;
     color: #24382e !important;
@@ -391,16 +339,12 @@
     background: #dce8d3 !important;
 }
 
-/* Internal grid backgrounds */
-
 .leaderboard-grid .MuiDataGrid-main,
 .leaderboard-grid .MuiDataGrid-virtualScroller,
 .leaderboard-grid .MuiDataGrid-virtualScrollerContent,
 .leaderboard-grid .MuiDataGrid-virtualScrollerRenderZone {
     background: #dce8d3 !important;
 }
-
-/* Column header background and text */
 
 .leaderboard-grid .MuiDataGrid-columnHeaders,
 .leaderboard-grid .MuiDataGrid-columnHeader,
@@ -419,14 +363,10 @@
     font-weight: 700;
 }
 
-/* Player cells */
-
 .leaderboard-grid .MuiDataGrid-cell {
     border-bottom: 1px solid #b8cbae !important;
     color: #24382e !important;
 }
-
-/* All player rows use the same green */
 
 .leaderboard-grid .MuiDataGrid-row {
     background: #dce8d3 !important;
@@ -436,8 +376,6 @@
 .leaderboard-grid .MuiDataGrid-row:hover {
     background: #c5d5b8 !important;
 }
-
-/* Current user's row */
 
 .leaderboard-grid .MuiDataGrid-row.leaderboard-current-user {
     background: #f0df91 !important;
@@ -454,8 +392,6 @@
     background: #e8d16d !important;
 }
 
-/* Prevent interactive resize and drag affordances */
-
 .leaderboard-grid .MuiDataGrid-columnSeparator {
     display: none !important;
 }
@@ -469,8 +405,6 @@
     user-select: text;
 }
 
-/* Remove cell and header focus outlines */
-
 .leaderboard-grid .MuiDataGrid-cell:focus,
 .leaderboard-grid .MuiDataGrid-cell:focus-within,
 .leaderboard-grid .MuiDataGrid-columnHeader:focus,
@@ -481,8 +415,6 @@
 .leaderboard-grid .MuiDataGrid-cell:focus-within {
     box-shadow: none !important;
 }
-
-/* Pagination footer */
 
 .leaderboard-grid .MuiDataGrid-footerContainer {
     min-height: 48px;
@@ -495,13 +427,9 @@
     color: #24382e !important;
 }
 
-/* Hide result count */
-
 .leaderboard-grid .MuiTablePagination-displayedRows {
     display: none;
 }
-
-/* Hide disabled arrows but retain enabled navigation */
 
 .leaderboard-grid .MuiTablePagination-actions button:disabled {
     display: none;
@@ -534,7 +462,7 @@
    Navigation
 -------------------------------------------------- */
 
-.leaderboard-page .home-nav .nav-button-active {
+.content-page .home-nav .nav-button-active {
     color: #f1eee3;
     text-decoration: underline;
     text-decoration-color: #d7cba8;
@@ -610,25 +538,12 @@
         min-height: 140px;
     }
 
-    .leaderboard-panel {
-        padding: 26px 20px;
-    }
-
     .leaderboard-grid {
         overflow-x: auto;
     }
 }
 
 @media (max-width: 600px) {
-    .leaderboard-content {
-        width: calc(100% - 24px);
-        padding-top: 18px;
-    }
-
-    .leaderboard-panel {
-        padding: 22px 14px;
-    }
-
     .leaderboard-toolbar {
         align-items: flex-start;
         flex-direction: column;
@@ -665,10 +580,55 @@
     }
 }
 
-
 .leaderboard-skipped-status {
     margin: 8px 0 18px;
     color: #b3261e;
     font-size: 0.95rem;
     font-weight: 600;
+}
+
+/* --------------------------------------------------
+   Date picker button beside daily leaderboard date
+-------------------------------------------------- */
+
+.leaderboard-date-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.leaderboard-date-picker-button {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(215, 203, 168, 0.45);
+    border-radius: 7px;
+    background: rgba(52, 75, 59, 0.75);
+    color: #d7cba8;
+    cursor: pointer;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.leaderboard-date-picker-button:hover {
+    background: rgba(88, 118, 91, 0.9);
+    border-color: #d7cba8;
+    transform: translateY(-1px);
+}
+
+.leaderboard-date-picker-button:focus-visible {
+    outline: 2px solid #d7cba8;
+    outline-offset: 3px;
+}
+
+/* Highlight the date currently being viewed. */
+.leaderboard-calendar-day-selected {
+    box-shadow: inset 0 0 0 3px #8c7442;
+    font-weight: 800;
 }

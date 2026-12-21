@@ -1,113 +1,3 @@
-
-/* Remove the browser's default white margins and page border. */
-
-html,
-body,
-#root {
-    width: 100%;
-    min-height: 100%;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    background: #17271f;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-/* MAIN PAGE */
-
-.home-page {
-    width: 100%;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    font-family: Arial, sans-serif;
-    color: #f1eee3;
-    background:
-        radial-gradient(
-            ellipse at 50% 35%,
-            #344b3b 0%,
-            #24382e 45%,
-            #17271f 100%
-        );
-}
-
-/* TOP NAVIGATION BAR */
-
-.home-header {
-    width: 100%;
-    flex-shrink: 0;
-}
-
-.home-nav {
-    width: 100%;
-    min-height: 72px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    padding: 12px 36px;
-    background: rgba(12, 25, 19, 0.75);
-    border-bottom: 1px solid rgba(220, 210, 175, 0.16);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-}
-
-/* LEFT SIDE: LEADERBOARD */
-
-.home-nav-left {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    min-width: 0;
-}
-
-/* RIGHT SIDE: ACCOUNT BUTTONS */
-
-.home-nav-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-    min-width: 0;
-}
-
-.nav-button {
-    flex-shrink: 0;
-    padding: 10px 17px;
-    border: 1px solid rgba(220, 210, 175, 0.28);
-    border-radius: 8px;
-    background: rgba(220, 210, 175, 0.08);
-    color: #f1eee3;
-    cursor: pointer;
-    font-size: 14px;
-    transition:
-        background 0.2s ease,
-        border-color 0.2s ease,
-        transform 0.2s ease;
-}
-
-.nav-button:hover {
-    background: rgba(220, 210, 175, 0.18);
-    border-color: rgba(220, 210, 175, 0.55);
-    transform: translateY(-1px);
-}
-
-.home-user-email {
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: #c6c5b5;
-    font-size: 12px;
-}
-
-.logout-button {
-    color: #e3c2a9;
-}
-
 /* MAIN CONTENT */
 
 .home-content {
@@ -309,23 +199,6 @@ body {
 }
 
 @media (max-width: 700px) {
-    .home-nav {
-        padding: 12px 16px;
-    }
-
-    .home-nav-actions {
-        gap: 8px;
-    }
-
-    .home-user-email {
-        display: none;
-    }
-
-    .nav-button {
-        padding: 9px 11px;
-        font-size: 12px;
-    }
-
     .home-content {
         padding-top: 40px;
     }
@@ -352,23 +225,7 @@ body {
     }
 }
 
-@media (max-width: 380px) {
-    .home-nav {
-        padding: 10px;
-    }
-
-    .home-nav-actions {
-        gap: 6px;
-    }
-
-    .nav-button {
-        padding: 8px;
-        font-size: 11px;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .nav-button,
     .game-button {
         transition: none;
     }
