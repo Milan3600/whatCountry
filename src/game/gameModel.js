@@ -46,6 +46,13 @@ function normalizeGuess(value) {
         .replace(/\s+/g, " ");
 }
 
+// These short aliases are explicitly allowed as answers.
+const APPROVED_SHORT_ALIASES = new Set([
+    "uk",
+    "gb",
+    "us"
+]);
+
 function getCountryNames(country) {
     return [
         country.name,
@@ -53,41 +60,66 @@ function getCountryNames(country) {
         ...(country.altSpellings ?? [])
     ]
         .filter((name) => typeof name === "string" && name.trim())
-        .map(normalizeGuess);
+        .map(normalizeGuess)
+        .filter((name) =>
+            name.length > 2 ||
+            APPROVED_SHORT_ALIASES.has(name)
+        );
 }
 
-// Checks exact names, aliases and country codes first.
-// If none match, checks whether the guess appears within
-// the official country name.
+// Accepts exact country names and approved aliases.
+// Substring matching is restricted to multi-word official names.
 function findMatchedCountry(guess, countries) {
     const normalizedGuess = normalizeGuess(guess);
 
-    // Exact matches have priority.
-    const exactMatch = countries.find((country) => {
+    if (!normalizedGuess) {
+        return null;
+    }
+
+    // Exact names and approved aliases have priority.
+    const exactMatches = countries.filter((country) => {
         const exactNames = getCountryNames(country);
 
-        const countryCodes = [
-            country.code,
-            country.code3
-        ]
-            .filter(Boolean)
-            .map(normalizeGuess);
+        const approvedCodeMatch =
+            APPROVED_SHORT_ALIASES.has(normalizedGuess) &&
+            normalizeGuess(country.code ?? "") === normalizedGuess;
 
         return (
             exactNames.includes(normalizedGuess) ||
-            countryCodes.includes(normalizedGuess)
+            approvedCodeMatch
         );
     });
 
-    if (exactMatch) {
-        return exactMatch;
+    if (exactMatches.length === 1) {
+        return exactMatches[0];
     }
 
-    // Allow common shortened names contained within
-    // the official country name.
-    return countries.find((country) =>
-        normalizeGuess(country.name).includes(normalizedGuess)
-    ) ?? null;
+    // Do not accept ambiguous exact matches.
+    if (exactMatches.length > 1) {
+        return null;
+    }
+
+    // Short inputs must never match through substrings.
+    if (normalizedGuess.length < 4) {
+        return null;
+    }
+
+    // Only allow substring matching for official names
+    // consisting of multiple words.
+    const partialMatches = countries.filter((country) => {
+        const officialName = normalizeGuess(country.name);
+
+        const isMultiWordName = officialName.includes(" ");
+
+        return (
+            isMultiWordName &&
+            officialName.includes(normalizedGuess)
+        );
+    });
+
+    return partialMatches.length === 1
+        ? partialMatches[0]
+        : null;
 }
 
 // Calculates the minimum number of single-character edits needed
@@ -125,16 +157,57 @@ function getEditDistance(first, second) {
     return distances[first.length][second.length];
 }
 
-// Suggests a country only when there is one clear, close match.
-// Compares the guess against individual words in official names
-// as well as the complete official name.
+// Suggests a country only when there is one clear match.
+// Suggestions never count as accepted answers.
 function getSuggestedCountryName(guess, countries) {
     const normalizedGuess = normalizeGuess(guess);
 
+    if (normalizedGuess.length < 2) {
+        return null;
+    }
+
+    // Country codes can suggest a country, but are not accepted
+    // as correct answers by findMatchedCountry().
+    if (normalizedGuess.length === 2) {
+        const codeMatches = countries.filter(
+            (country) =>
+                normalizeGuess(country.code ?? "") === normalizedGuess
+        );
+
+        if (codeMatches.length === 1) {
+            return codeMatches[0].name;
+        }
+    }
+
+    // Partial suggestions require at least four characters.
     if (normalizedGuess.length < 4) {
         return null;
     }
 
+    // Check whether the input is the beginning of an official
+    // country name or one of its individual words.
+    const prefixMatches = countries.filter((country) => {
+        const officialName = normalizeGuess(country.name);
+
+        const nameParts = [
+            officialName,
+            ...officialName.split(" ")
+        ];
+
+        return nameParts.some((part) =>
+            part.startsWith(normalizedGuess)
+        );
+    });
+
+    if (prefixMatches.length === 1) {
+        return prefixMatches[0].name;
+    }
+
+    if (prefixMatches.length > 1) {
+        return null;
+    }
+
+    // Fall back to typo detection.
     const maximumDistance = normalizedGuess.length <= 5 ? 1 : 2;
 
     let bestMatch = null;
