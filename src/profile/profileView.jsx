@@ -183,7 +183,7 @@ export default function ProfileView({
                         <p className="profile-error">{error}</p>
                     ) : (
                         <>
-                            <section className="profile-stat-section">
+                            <section className="profile-stat-section profile-stat-unlimited">
                                 <h2>Unlimited Statistics</h2>
 
                                 <div className="profile-stats">
@@ -214,7 +214,7 @@ export default function ProfileView({
                                 </div>
                             </section>
 
-                            <section className="profile-stat-section">
+                            <section className="profile-stat-section profile-stat-daily">
                                 <h2>Daily Statistics</h2>
 
                                 <div className="profile-stats">
