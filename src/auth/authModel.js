@@ -37,6 +37,12 @@ const authSlice = createSlice({
             })
             .addCase("auth/registerUser/fulfilled", (state) => {
                 state.loading = false;
+                state.notificationId += 1;
+                state.notification = {
+                    id: state.notificationId,
+                    type: "success",
+                    message: "Account created successfully!"
+                };
             })
             .addCase("auth/registerUser/rejected", (state, action) => {
                 state.loading = false;
