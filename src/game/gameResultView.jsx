@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 
+import ConfettiView from "./confettiView.jsx";
+
 function formatElapsedTime(totalSeconds) {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
@@ -33,6 +35,8 @@ export default function GameResultView({
 
     return (
         <main className={pageClass}>
+            {status === "won" && <ConfettiView />}
+
             <div className="game-result-card">
                 <p className="game-eyebrow">
                     {isDaily
