@@ -84,7 +84,8 @@ export default function DailyLeaderboardView({
     dailyLoading,
     dailyError,
     onRefreshDaily,
-    onBackToMenu
+    onBackToMenu,
+    onSelectAnotherDate
 }) {
     const isToday = dateKey === todayDateKey;
     const isPastChallenge = dateKey < todayDateKey;
@@ -104,11 +105,42 @@ export default function DailyLeaderboardView({
 
             <h1>Daily Leaderboard</h1>
 
-            <p className="leaderboard-date-heading">
-                {isToday
-                    ? `Today — ${dateLabel}`
-                    : dateLabel}
-            </p>
+            <div className="leaderboard-date-heading">
+                <span>
+                    {isToday
+                        ? `Today — ${dateLabel}`
+                        : dateLabel}
+                </span>
+
+                <button
+                    type="button"
+                    className="leaderboard-date-picker-button"
+                    onClick={onSelectAnotherDate}
+                    aria-label="Choose another date"
+                    title="Choose another date"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <rect
+                            x="3"
+                            y="5"
+                            width="18"
+                            height="16"
+                            rx="2"
+                        />
+                        <path d="M16 3v4M8 3v4M3 10h18" />
+                    </svg>
+                </button>
+            </div>
 
             <div className="leaderboard-country">
                 <span className="leaderboard-country-label">

@@ -11,11 +11,14 @@ function getDateKey(year, month, day) {
 
 function Calendar({
     todayDateKey,
+    selectedDateKey,
     availableDates,
     onDateChange
 }) {
     const [displayedMonth, setDisplayedMonth] = useState(() => {
-        const [year, month] = todayDateKey.split("-").map(Number);
+        const initialDateKey = selectedDateKey || todayDateKey;
+        const [year, month] = initialDateKey.split("-").map(Number);
+
         return new Date(Date.UTC(year, month - 1, 1));
     });
 
@@ -114,6 +117,7 @@ function Calendar({
                     const dateKey = getDateKey(year, month, day);
                     const isAvailable = availableDateKeys.has(dateKey);
                     const isToday = dateKey === todayDateKey;
+                    const isSelected = dateKey === selectedDateKey;
 
                     return (
                         <button
@@ -124,14 +128,24 @@ function Calendar({
                                 isAvailable
                                     ? "leaderboard-calendar-day-available"
                                     : "leaderboard-calendar-day-unavailable",
-                                isToday ? "leaderboard-calendar-day-today" : ""
+                                isToday ? "leaderboard-calendar-day-today" : "",
+                                isSelected
+                                    ? "leaderboard-calendar-day-selected"
+                                    : ""
                             ].join(" ")}
                             disabled={!isAvailable}
                             onClick={() => onDateChange(dateKey)}
                             aria-label={`${day} ${monthLabel}${
                                 isToday ? ", today" : ""
-                            }${isAvailable ? ", results available" : ", no results"}`}
-                            aria-current={isToday ? "date" : undefined}
+                            }${
+                                isSelected ? ", currently selected" : ""
+                            }${
+                                isAvailable
+                                    ? ", results available"
+                                    : ", no results"
+                            }`}
+                            aria-current={isSelected ? "date" : undefined}
+                            aria-pressed={isSelected}
                         >
                             {day}
 
@@ -174,6 +188,7 @@ function BackToMenu({ onClick }) {
 
 export default function LeaderboardCalendarView({
     todayDateKey,
+    selectedDateKey,
     availableDates,
     datesLoading,
     datesError,
@@ -206,6 +221,7 @@ export default function LeaderboardCalendarView({
             {!datesLoading && !datesError && (
                 <Calendar
                     todayDateKey={todayDateKey}
+                    selectedDateKey={selectedDateKey}
                     availableDates={availableDates}
                     onDateChange={onDateChange}
                 />

@@ -69,6 +69,8 @@ function LeaderboardPresenter({
 }) {
     const navigate = useNavigate();
     const [view, setView] = useState("menu");
+    const [calendarReturnView, setCalendarReturnView] =
+        useState("menu");
 
     useEffect(() => {
         if (user === null) {
@@ -94,6 +96,12 @@ function LeaderboardPresenter({
     }
 
     function handleShowDateSelection() {
+        setCalendarReturnView(
+            view === "daily" || view === "today"
+                ? view
+                : "menu"
+        );
+
         setView("select-day");
     }
 
@@ -111,6 +119,10 @@ function LeaderboardPresenter({
 
     function handleBackToMenu() {
         setView("menu");
+    }
+
+    function handleBackFromCalendar() {
+        setView(calendarReturnView);
     }
 
     function handleRefreshDaily() {
@@ -144,11 +156,12 @@ function LeaderboardPresenter({
         screenView = (
             <LeaderboardCalendarView
                 todayDateKey={todayDateKey}
+                selectedDateKey={dateKey}
                 availableDates={availableDates}
                 datesLoading={datesLoading}
                 datesError={datesError}
                 onDateChange={handleDateChange}
-                onBackToMenu={handleBackToMenu}
+                onBackToMenu={handleBackFromCalendar}
             />
         );
     } else if (view === "today" || view === "daily") {
@@ -165,6 +178,7 @@ function LeaderboardPresenter({
                 dailyError={dailyError}
                 onRefreshDaily={handleRefreshDaily}
                 onBackToMenu={handleBackToMenu}
+                onSelectAnotherDate={handleShowDateSelection}
             />
         );
     } else if (view === "all-time") {
