@@ -1,66 +1,8 @@
 
-import { useEffect } from "react";
-
 import "./home.css";
 import gameLogo from "../assets/whatCountryLogo.png";
 
-function ToastNotification({
-    notification,
-    onDismiss
-}) {
-    useEffect(() => {
-        if (!notification) {
-            return;
-        }
-
-        const timeoutId = window.setTimeout(() => {
-            onDismiss();
-        }, 3000);
-
-        return () => {
-            window.clearTimeout(timeoutId);
-        };
-    }, [notification, onDismiss]);
-
-    if (!notification) {
-        return null;
-    }
-
-    return (
-        <div
-            key={notification.id}
-            className="home-toast"
-            role="status"
-            aria-live="polite"
-        >
-            <div className="home-toast-content">
-                <span className="home-toast-icon" aria-hidden="true">
-                    ✓
-                </span>
-
-                <span className="home-toast-message">
-                    {notification.message}
-                </span>
-            </div>
-
-            <button
-                type="button"
-                className="home-toast-close"
-                onClick={onDismiss}
-                aria-label="Close notification"
-            >
-                ×
-            </button>
-
-            <div
-                className="home-toast-progress-track"
-                aria-hidden="true"
-            >
-                <div className="home-toast-progress-fill" />
-            </div>
-        </div>
-    );
-}
+import NotificationView from "./notificationView.jsx";
 
 export default function HomeView({
     user,
@@ -78,7 +20,7 @@ export default function HomeView({
 }) {
     return (
         <main className="home-page">
-            <ToastNotification
+            <NotificationView
                 notification={notification}
                 onDismiss={onDismissNotification}
             />
