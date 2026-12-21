@@ -22,7 +22,9 @@ function SilhouetteImage({ src, alt, imageClassName }) {
             )}
 
             <img
-                className={`${imageClassName} ${
+                className={`${
+                    imageClassName
+                } ${
                     imageStatus === "loaded"
                         ? "silhouette-loaded"
                         : "silhouette-hidden"
@@ -62,6 +64,7 @@ export default function ActiveGameView({
     onRevealNeighbourNames,
     onGuessChange,
     onSelectSuggestion,
+    onCloseSuggestions,
     onSubmitGuess
 }) {
     const [suggestionsMaxHeight, setSuggestionsMaxHeight] = useState(220);
@@ -104,6 +107,27 @@ export default function ActiveGameView({
             );
         };
     }, [countrySuggestions.length]);
+
+    // Close country suggestions when clicking outside the input and dropdown.
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                guessInputWrapperRef.current &&
+                !guessInputWrapperRef.current.contains(event.target)
+            ) {
+                onCloseSuggestions();
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener(
+                "mousedown",
+                handleClickOutside
+            );
+        };
+    }, [onCloseSuggestions]);
 
     const neighbouringCountries = clue.neighbouringCountries ?? [];
 

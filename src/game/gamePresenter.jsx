@@ -340,6 +340,10 @@ function GamePresenter({
         setShowSuggestions(true);
     }
 
+    function closeSuggestions() {
+        setShowSuggestions(false);
+    }
+
     function handleSubmitGuess(event) {
         event.preventDefault();
 
@@ -528,6 +532,7 @@ function GamePresenter({
             onRevealNeighbourNames={revealNames}
             onGuessChange={handleGuessChange}
             onSelectSuggestion={selectSuggestion}
+            onCloseSuggestions={closeSuggestions}
             onSubmitGuess={handleSubmitGuess}
         />
     );
