@@ -1,7 +1,7 @@
-
 import { useState, useEffect, useRef } from "react";
 
 import "../home/firebaseWarning.css";
+import "../home/home.css";
 
 // Displays a silhouette with its own loading and error state.
 function SilhouetteImage({ src, alt, imageClassName }) {
@@ -128,11 +128,7 @@ export default function ActiveGameView({
 
         return () => {
             window.removeEventListener("resize", updateSuggestionsHeight);
-            window.removeEventListener(
-                "scroll",
-                updateSuggestionsHeight,
-                true
-            );
+            window.removeEventListener("scroll", updateSuggestionsHeight, true);
         };
     }, [countrySuggestions.length]);
 
@@ -185,7 +181,22 @@ export default function ActiveGameView({
                             : "Unlimited Mode"}
                     </h1>
 
-                    <p>Guess the mystery country using the clues below.</p>
+                    <p>
+                        Guess the mystery country using the clues below.
+                        {mode === "unlimited" && (
+                            <span
+                                className="info-tooltip"
+                                tabIndex={0}
+                                role="note"
+                                aria-label="Partial progress isn't saved."
+                            >
+                                (i)
+                                <span className="info-tooltip-text">
+                                    Partial progress isn't saved.
+                                </span>
+                            </span>
+                        )}
+                    </p>
 
                     {mode === "unlimited" &&
                         firebaseConnectionUnavailable && (

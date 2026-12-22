@@ -24,7 +24,7 @@ export default function HomeView({
         <main className="home-page">
             <NotificationView
                 notification={notification}
-                onDismiss={onDismissNotification}
+                onDismissNotification={onDismissNotification}
             />
 
             <header className="home-header">
@@ -184,7 +184,22 @@ export default function HomeView({
                             )}
 
                             <span>Play Unlimited</span>
-                            <small>Play as many rounds as you like</small>
+
+                            <small>
+                                Play as many rounds as you like
+                                <span
+                                    className="info-tooltip"
+                                    tabIndex={0}
+                                    role="note"
+                                    aria-label="Refreshing starts a new round. Unfinished progress is not saved."
+                                >
+                                    (i)
+                                    <span className="info-tooltip-text">
+                                        Refreshing starts a new round.
+                                        Unfinished progress is not saved.
+                                    </span>
+                                </span>
+                            </small>
                         </button>
                     </div>
                 </div>

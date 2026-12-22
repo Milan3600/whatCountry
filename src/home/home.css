@@ -337,3 +337,71 @@
         transition: none;
     }
 }
+
+.info-tooltip {
+    position: relative;
+    display: inline-block;
+    margin-left: 5px;
+    color: #687386;
+    font-size: 0.85em;
+    font-weight: normal;
+    line-height: 1;
+    cursor: help;
+    outline: none;
+}
+
+.info-tooltip:hover,
+.info-tooltip:focus-visible {
+    color: #315f9e;
+}
+
+.info-tooltip:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.info-tooltip-text {
+    position: absolute;
+    z-index: 1000;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+
+    width: 230px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+
+    border-radius: 7px;
+    background: #202938;
+    color: #ffffff;
+
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 1.5;
+    text-align: left;
+
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity 0.15s ease;
+}
+
+.info-tooltip:hover .info-tooltip-text,
+.info-tooltip:focus .info-tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+@media (max-width: 480px) {
+    .info-tooltip-text {
+        width: min(230px, calc(100vw - 40px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .info-tooltip-text {
+        transition: none;
+    }
+}
