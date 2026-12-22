@@ -24,6 +24,11 @@ const userProfileSlice = createSlice({
     initialState,
 
     reducers: {
+        profileLoadRequested: (state) => {
+            state.loading = true;
+            state.error = null;
+        },
+
         profileLoaded: (state, action) => {
             state.profile = action.payload;
             state.loading = false;
@@ -141,6 +146,7 @@ const userProfileSlice = createSlice({
 });
 
 export const {
+    profileLoadRequested,
     profileLoaded,
     profileCleared,
     profileLoading,
@@ -164,7 +170,6 @@ export const {
     displayNameUpdateErrorCleared
 } = userProfileSlice.actions;
 
-// Basic profile selectors.
 export const selectUserProfile = (state) =>
     state.userProfile.profile;
 
@@ -174,7 +179,6 @@ export const selectProfileLoading = (state) =>
 export const selectProfileError = (state) =>
     state.userProfile.error;
 
-// Profile statistics.
 export const selectProfileStats = createSelector(
     [selectUserProfile],
     (profile) => ({
@@ -225,21 +229,18 @@ export const selectDailyAverageScore = createSelector(
         : 0
 );
 
-// Unlimited result saving.
 export const selectSavingGameResult = (state) =>
     state.userProfile.savingGameResult;
 
 export const selectSaveGameError = (state) =>
     state.userProfile.saveGameError;
 
-// Daily result saving.
 export const selectSavingDailyGameResult = (state) =>
     state.userProfile.savingDailyGameResult;
 
 export const selectSaveDailyGameError = (state) =>
     state.userProfile.saveDailyGameError;
 
-// Display name updates.
 export const selectUpdatingDisplayName = (state) =>
     state.userProfile.updatingDisplayName;
 

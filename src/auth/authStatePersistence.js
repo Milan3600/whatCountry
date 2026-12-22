@@ -24,6 +24,7 @@ import {
 } from "../profile/profilePersistence.js";
 
 import {
+    profileLoadRequested,
     profileLoading,
     profileLoaded,
     profileCleared,
@@ -57,6 +58,10 @@ function getAuthErrorMessage(error) {
     }
 }
 
+function getProfileLoadErrorMessage() {
+    return "We couldn't load your profile. Please check your internet connection and try again.";
+}
+
 export function startAuthListener() {
     return (dispatch) => {
         return observeAuthState((firebaseUser) => {
@@ -77,6 +82,7 @@ export function startAuthListener() {
 export function registerAuthStateListeners(listener) {
     let registrationsInProgress = 0;
 
+    // Register a new account.
     listener.startListening({
         actionCreator: registerUserRequested,
 
@@ -125,11 +131,15 @@ export function registerAuthStateListeners(listener) {
                             listenerApi.dispatch(profileLoaded(profile));
                         }
                     } catch (error) {
+                        console.error("Could not load registered user profile:", error);
+
                         const latestUser = listenerApi.getState().auth.user;
 
                         if (latestUser?.uid === createdUser.uid) {
                             listenerApi.dispatch(
-                                profileLoadFailed(error.message)
+                                profileLoadFailed(
+                                    getProfileLoadErrorMessage()
+                                )
                             );
                         }
                     }
@@ -160,6 +170,7 @@ export function registerAuthStateListeners(listener) {
         }
     });
 
+    // Log in.
     listener.startListening({
         actionCreator: loginUserRequested,
 
@@ -189,6 +200,7 @@ export function registerAuthStateListeners(listener) {
         }
     });
 
+    // Send password reset email.
     listener.startListening({
         actionCreator: resetPasswordRequested,
 
@@ -224,6 +236,7 @@ export function registerAuthStateListeners(listener) {
         }
     });
 
+    // Log out.
     listener.startListening({
         actionCreator: logoutUserRequested,
 
@@ -247,6 +260,45 @@ export function registerAuthStateListeners(listener) {
         }
     });
 
+    // Load the profile when the user explicitly requests a retry.
+    listener.startListening({
+        actionCreator: profileLoadRequested,
+
+        effect: async (_, listenerApi) => {
+            const user = listenerApi.getState().auth.user;
+
+            if (!user?.uid) {
+                listenerApi.dispatch(profileCleared());
+                return;
+            }
+
+            listenerApi.dispatch(profileLoading());
+
+            try {
+                const profile = await loadOrCreateUserProfile(user);
+
+                const latestUser = listenerApi.getState().auth.user;
+
+                if (latestUser?.uid === user.uid) {
+                    listenerApi.dispatch(profileLoaded(profile));
+                }
+            } catch (error) {
+                console.error("Could not reload user profile:", error);
+
+                const latestUser = listenerApi.getState().auth.user;
+
+                if (latestUser?.uid === user.uid) {
+                    listenerApi.dispatch(
+                        profileLoadFailed(
+                            getProfileLoadErrorMessage()
+                        )
+                    );
+                }
+            }
+        }
+    });
+
+    // React to Firebase authentication state changes.
     listener.startListening({
         actionCreator: authUserChanged,
 
@@ -268,17 +320,22 @@ export function registerAuthStateListeners(listener) {
 
             try {
                 const profile = await loadOrCreateUserProfile(user);
+
                 const currentUser = listenerApi.getState().auth.user;
 
                 if (currentUser?.uid === user.uid) {
                     listenerApi.dispatch(profileLoaded(profile));
                 }
             } catch (error) {
+                console.error("Could not load user profile:", error);
+
                 const currentUser = listenerApi.getState().auth.user;
 
                 if (currentUser?.uid === user.uid) {
                     listenerApi.dispatch(
-                        profileLoadFailed(error.message)
+                        profileLoadFailed(
+                            getProfileLoadErrorMessage()
+                        )
                     );
                 }
             }

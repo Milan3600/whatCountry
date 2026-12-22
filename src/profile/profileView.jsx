@@ -4,7 +4,7 @@ import "./profile.css";
 export default function ProfileView({
     user,
     email,
-    displayName,
+    profile,
     stats,
     loading,
     error,
@@ -15,6 +15,7 @@ export default function ProfileView({
     unlimitedWinRate,
     dailyWinRate,
     dailyAverageScore,
+    onRetryProfileLoad,
     onStartEditing,
     onCancelEditing,
     onDisplayNameChange,
@@ -82,107 +83,126 @@ export default function ProfileView({
                 <section className="content-panel profile-panel">
                     <h1>Your Profile</h1>
 
-                    <div className="profile-identity">
-                        <div className="profile-username">
-                            <p>
-                                <strong>Username:</strong>{" "}
-                                {displayName || "Not set"}
-                            </p>
-
-                            {!isEditingName && (
-                                <button
-                                    type="button"
-                                    className="profile-edit-button"
-                                    onClick={onStartEditing}
-                                >
-                                    Edit username
-                                </button>
-                            )}
-                        </div>
-
-                        {isEditingName && (
-                            <form
-                                className="profile-name-form"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    onSaveDisplayName();
-                                }}
-                            >
-                                <label htmlFor="new-display-name">
-                                    New username
-                                </label>
-
-                                <input
-                                    id="new-display-name"
-                                    type="text"
-                                    value={newDisplayName}
-                                    onChange={(event) =>
-                                        onDisplayNameChange(event.target.value)
-                                    }
-                                    minLength={3}
-                                    maxLength={20}
-                                    pattern="[a-zA-Z0-9_]{3,20}"
-                                    disabled={updatingDisplayName}
-                                    autoComplete="username"
-                                />
-
-                                <p className="profile-name-help">
-                                    Use 3–20 letters, numbers, or underscores.
-                                </p>
-
-                                {cleanedName.length > 0 && !validName && (
-                                    <p className="profile-error">
-                                        Username must contain 3–20 letters,
-                                        numbers, or underscores.
-                                    </p>
-                                )}
-
-                                {displayNameUpdateError && (
-                                    <p className="profile-error">
-                                        {displayNameUpdateError}
-                                    </p>
-                                )}
-
-                                <div className="profile-name-actions">
-                                    <button
-                                        type="submit"
-                                        disabled={
-                                            updatingDisplayName ||
-                                            !validName ||
-                                            cleanedName === displayName
-                                        }
-                                    >
-                                        {updatingDisplayName
-                                            ? "Saving..."
-                                            : "Save username"}
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="profile-cancel-button"
-                                        onClick={onCancelEditing}
-                                        disabled={updatingDisplayName}
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-
-                        <p>
-                            <strong>Email:</strong>{" "}
-                            {email}
-                        </p>
-                    </div>
+                    <p>
+                        <strong>Email:</strong>{" "}
+                        {email}
+                    </p>
 
                     {loading ? (
-                        <p className="profile-status">
-                            Loading your statistics...
+                        <p
+                            className="profile-status"
+                            role="status"
+                        >
+                            Loading your profile...
                         </p>
                     ) : error ? (
-                        <p className="profile-error">{error}</p>
-                    ) : (
+                        <div
+                            className="profile-error"
+                            role="alert"
+                        >
+                            <p>{error}</p>
+
+                            <button
+                                type="button"
+                                className="profile-edit-button"
+                                onClick={onRetryProfileLoad}
+                            >
+                                Try again
+                            </button>
+                        </div>
+                    ) : profile ? (
                         <>
+                            <div className="profile-identity">
+                                <div className="profile-username">
+                                    <p>
+                                        <strong>Username:</strong>{" "}
+                                        {profile.displayName || "Not set"}
+                                    </p>
+
+                                    {!isEditingName && (
+                                        <button
+                                            type="button"
+                                            className="profile-edit-button"
+                                            onClick={onStartEditing}
+                                        >
+                                            Edit username
+                                        </button>
+                                    )}
+                                </div>
+
+                                {isEditingName && (
+                                    <form
+                                        className="profile-name-form"
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            onSaveDisplayName();
+                                        }}
+                                    >
+                                        <label htmlFor="new-display-name">
+                                            New username
+                                        </label>
+
+                                        <input
+                                            id="new-display-name"
+                                            type="text"
+                                            value={newDisplayName}
+                                            onChange={(event) =>
+                                                onDisplayNameChange(
+                                                    event.target.value
+                                                )
+                                            }
+                                            minLength={3}
+                                            maxLength={20}
+                                            pattern="[a-zA-Z0-9_]{3,20}"
+                                            disabled={updatingDisplayName}
+                                            autoComplete="username"
+                                        />
+
+                                        <p className="profile-name-help">
+                                            Use 3–20 letters, numbers, or underscores.
+                                        </p>
+
+                                        {cleanedName.length > 0 && !validName && (
+                                            <p className="profile-error">
+                                                Username must contain 3–20 letters,
+                                                numbers, or underscores.
+                                            </p>
+                                        )}
+
+                                        {displayNameUpdateError && (
+                                            <p className="profile-error">
+                                                {displayNameUpdateError}
+                                            </p>
+                                        )}
+
+                                        <div className="profile-name-actions">
+                                            <button
+                                                type="submit"
+                                                disabled={
+                                                    updatingDisplayName ||
+                                                    !validName ||
+                                                    cleanedName ===
+                                                        (profile.displayName ?? "")
+                                                }
+                                            >
+                                                {updatingDisplayName
+                                                    ? "Saving..."
+                                                    : "Save username"}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="profile-cancel-button"
+                                                onClick={onCancelEditing}
+                                                disabled={updatingDisplayName}
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </div>
+
                             <section className="profile-stat-section profile-stat-unlimited">
                                 <h2>Unlimited Statistics</h2>
 
@@ -250,6 +270,11 @@ export default function ProfileView({
                                 </div>
                             </section>
                         </>
+                    ) : (
+                        <p className="profile-error" role="alert">
+                            Your profile information is unavailable.
+                            Please try loading it again.
+                        </p>
                     )}
                 </section>
             </section>

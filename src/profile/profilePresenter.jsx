@@ -20,6 +20,7 @@ import {
     selectUnlimitedWinRate,
     selectDailyWinRate,
     selectDailyAverageScore,
+    profileLoadRequested,
     displayNameEditStarted,
     displayNameEditCancelled,
     displayNameEditValueChanged,
@@ -41,6 +42,7 @@ function ProfilePresenter({
     unlimitedWinRate,
     dailyWinRate,
     dailyAverageScore,
+    retryProfileLoad,
     startEditingDisplayName,
     cancelEditingDisplayName,
     changeDisplayName,
@@ -63,7 +65,7 @@ function ProfilePresenter({
         <ProfileView
             user={user}
             email={user.email}
-            displayName={profile?.displayName ?? ""}
+            profile={profile}
             stats={stats}
             loading={loading}
             error={error}
@@ -74,11 +76,12 @@ function ProfilePresenter({
             unlimitedWinRate={unlimitedWinRate}
             dailyWinRate={dailyWinRate}
             dailyAverageScore={dailyAverageScore}
+            onRetryProfileLoad={retryProfileLoad}
             onStartEditing={startEditingDisplayName}
             onCancelEditing={cancelEditingDisplayName}
             onDisplayNameChange={changeDisplayName}
             onSaveDisplayName={() =>
-                requestDisplayNameUpdate(newDisplayName.trim())
+                requestDisplayNameUpdate(newDisplayName)
             }
             onHome={() => navigate("/")}
             onLeaderboard={() => navigate("/leaderboard")}
@@ -107,6 +110,9 @@ function mapStateToProps(state) {
 
 function mapDispatchToProps(dispatch) {
     return {
+        retryProfileLoad: () =>
+            dispatch(profileLoadRequested()),
+
         startEditingDisplayName: () =>
             dispatch(displayNameEditStarted()),
 
