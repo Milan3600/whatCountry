@@ -4,12 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
 import {
-    selectAuthUser
+    selectAuthUser,
+    logoutUserRequested
 } from "../auth/authModel.js";
-
-import {
-    logoutUser
-} from "../store/applicationStateModel.js";
 
 import {
     selectUserProfile,
@@ -123,7 +120,7 @@ function mapDispatchToProps(dispatch) {
             dispatch(displayNameUpdateRequested(value)),
 
         logout: () =>
-            dispatch(logoutUser())
+            dispatch(logoutUserRequested())
     };
 }
 

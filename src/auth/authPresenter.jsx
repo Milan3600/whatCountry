@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { connect } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
@@ -8,18 +8,19 @@ import AuthView from "./authView.jsx";
 import {
     selectAuthLoading,
     selectAuthError,
-    clearAuthError
+    selectAuthOperation,
+    selectAuthOperationStatus,
+    clearAuthError,
+    registerUserRequested,
+    loginUserRequested,
+    resetPasswordRequested
 } from "./authModel.js";
-
-import {
-    registerUser,
-    loginUser,
-    resetPassword
-} from "../store/applicationStateModel.js";
 
 function AuthPresenter({
     loading,
     error,
+    operation,
+    operationStatus,
     register,
     login,
     sendPasswordReset,
@@ -35,7 +36,22 @@ function AuthPresenter({
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    async function handleSubmit(event) {
+    useEffect(() => {
+        if (operationStatus !== "succeeded") {
+            return;
+        }
+
+        if (operation === "register" || operation === "login") {
+            setPassword("");
+            navigate("/");
+        }
+
+        if (operation === "resetPassword") {
+            setResetEmailSent(true);
+        }
+    }, [operation, operationStatus, navigate]);
+
+    function handleSubmit(event) {
         event.preventDefault();
 
         const credentials = {
@@ -43,27 +59,19 @@ function AuthPresenter({
             password
         };
 
-        const result = isRegistering
-            ? await register({
+        if (isRegistering) {
+            register({
                 ...credentials,
                 displayName: displayName.trim()
-            })
-            : await login(credentials);
-
-        if (result.meta.requestStatus === "fulfilled") {
-            setPassword("");
-            navigate("/");
+            });
+        } else {
+            login(credentials);
         }
     }
 
-    async function handlePasswordReset(event) {
+    function handlePasswordReset(event) {
         event.preventDefault();
-
-        const result = await sendPasswordReset(email.trim());
-
-        if (result.meta.requestStatus === "fulfilled") {
-            setResetEmailSent(true);
-        }
+        sendPasswordReset(email.trim());
     }
 
     function startPasswordReset() {
@@ -130,16 +138,25 @@ function AuthPresenter({
 function mapStateToProps(state) {
     return {
         loading: selectAuthLoading(state),
-        error: selectAuthError(state)
+        error: selectAuthError(state),
+        operation: selectAuthOperation(state),
+        operationStatus: selectAuthOperationStatus(state)
     };
 }
 
 function mapDispatchToProps(dispatch) {
     return {
-        register: (credentials) => dispatch(registerUser(credentials)),
-        login: (credentials) => dispatch(loginUser(credentials)),
-        sendPasswordReset: (email) => dispatch(resetPassword(email)),
-        clearError: () => dispatch(clearAuthError())
+        register: (credentials) =>
+            dispatch(registerUserRequested(credentials)),
+
+        login: (credentials) =>
+            dispatch(loginUserRequested(credentials)),
+
+        sendPasswordReset: (email) =>
+            dispatch(resetPasswordRequested(email)),
+
+        clearError: () =>
+            dispatch(clearAuthError())
     };
 }
 

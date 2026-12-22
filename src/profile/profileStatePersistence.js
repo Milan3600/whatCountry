@@ -2,7 +2,7 @@
 import {
     updateDisplayName,
     saveUnlimitedGameResult
-} from "../profile/profilePersistence.js";
+} from "./profilePersistence.js";
 
 import {
     unlimitedGameResultSaveRequested,
@@ -11,7 +11,7 @@ import {
     displayNameUpdateRequested,
     displayNameUpdateSucceeded,
     displayNameUpdateFailed
-} from "../profile/profileModel.js";
+} from "./profileModel.js";
 
 // Register the Redux listeners related to profile persistence.
 export function registerProfileStateListeners(listener) {

@@ -8,12 +8,9 @@ import HomeView from "./homeView.jsx";
 import {
     selectAuthUser,
     selectAuthNotification,
-    dismissAuthNotification
+    dismissAuthNotification,
+    logoutUserRequested
 } from "../auth/authModel.js";
-
-import {
-    logoutUser
-} from "../store/applicationStateModel.js";
 
 import {
     dailyHomeStatusRequested,
@@ -146,13 +143,9 @@ function HomePresenter({
         navigateAway("/login");
     }
 
-    async function handleLogout() {
-        const result = await logout();
-
-        if (result.meta.requestStatus === "fulfilled") {
-            // Keep the newly created logout notification.
-            navigate("/");
-        }
+    // Request logout. The Persistence listener performs the sign-out.
+    function handleLogout() {
+        logout();
     }
 
     const dailyCompleted =
@@ -219,7 +212,8 @@ function mapStateToProps(state) {
 
 function mapDispatchToProps(dispatch) {
     return {
-        logout: () => dispatch(logoutUser()),
+        logout: () =>
+            dispatch(logoutUserRequested()),
 
         dismissNotification: () =>
             dispatch(dismissAuthNotification()),

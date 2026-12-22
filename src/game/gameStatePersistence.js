@@ -15,12 +15,12 @@ import {
     dailyHomeStatusRequested,
     dailyHomeStatusLoaded,
     dailyHomeStatusLoadFailed
-} from "../game/gameModel.js";
+} from "./gameModel.js";
 
 import {
     loadDailyGameProgress,
     saveDailyGameProgress
-} from "../game/dailyGamePersistence.js";
+} from "./dailyGamePersistence.js";
 
 import { recordDailyGameResult } from "../profile/profilePersistence.js";
 

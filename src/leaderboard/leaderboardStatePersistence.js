@@ -19,14 +19,14 @@ import {
     leaderboardAllTimeLoadFailed,
     sortDailyLeaderboardResults,
     calculateAllTimeLeaderboardResults
-} from "../leaderboard/leaderboardModel.js";
+} from "./leaderboardModel.js";
 
 import {
     loadDailyLeaderboardDetails,
     loadAvailableLeaderboardDates,
     loadAllTimeLeaderboard,
     updateHistoricalLeaderboardDisplayName
-} from "../leaderboard/leaderboardPersistence.js";
+} from "./leaderboardPersistence.js";
 
 import {
     loadDailyGameProgress

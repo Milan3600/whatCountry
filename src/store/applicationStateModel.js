@@ -1,3 +1,4 @@
+
 import { configureStore } from "@reduxjs/toolkit";
 
 import countryReducer, {
@@ -5,46 +6,32 @@ import countryReducer, {
 } from "../country/countryModel.js";
 
 import gameReducer from "../game/gameModel.js";
-
 import authReducer from "../auth/authModel.js";
 
 import userProfileReducer from "../profile/profileModel.js";
-
 import leaderboardReducer from "../leaderboard/leaderboardModel.js";
 
-import {
-    persistenceListener,
-    registerUser,
-    loginUser,
-    resetPassword,
-    logoutUser,
-    startAuthListener
-} from "./applicationStateListenersModel.js";
+// Create the application store.
+// Middleware is injected by the application composition root.
+export function createApplicationStore(additionalMiddleware) {
+    return configureStore({
+        reducer: {
+            countries: countryReducer,
+            game: gameReducer,
+            auth: authReducer,
+            userProfile: userProfileReducer,
+            leaderboard: leaderboardReducer
+        },
 
-// Export application-level authentication operations for Presenters.
-export {
-    registerUser,
-    loginUser,
-    resetPassword,
-    logoutUser,
-    startAuthListener
-};
+        middleware: (getDefaultMiddleware) => {
+            const middleware = getDefaultMiddleware();
 
-// Configure the central Redux store.
-export const store = configureStore({
-    reducer: {
-        countries: countryReducer,
-        game: gameReducer,
-        auth: authReducer,
-        userProfile: userProfileReducer,
-        leaderboard: leaderboardReducer
-    },
-
-    middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware().prepend(
-            persistenceListener.middleware
-        )
-});
+            return additionalMiddleware
+                ? middleware.prepend(additionalMiddleware)
+                : middleware;
+        }
+    });
+}
 
 // Load the initial country data required by the application.
 export const initializeApplication = () => (dispatch) => {

@@ -3,11 +3,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
 
-import { selectAuthUser } from "../auth/authModel.js";
-
 import {
-    logoutUser
-} from "../store/applicationStateModel.js";
+    selectAuthUser,
+    logoutUserRequested
+} from "../auth/authModel.js";
 
 import {
     selectLeaderboardDate,
@@ -133,12 +132,8 @@ function LeaderboardPresenter({
         loadAllTime();
     }
 
-    async function handleLogout() {
-        const result = await logout();
-
-        if (result.meta.requestStatus === "fulfilled") {
-            navigate("/");
-        }
+    function handleLogout() {
+        logout();
     }
 
     // The Presenter selects which screen View to render.
@@ -236,7 +231,7 @@ const mapDispatchToProps = {
     loadLeaderboard: leaderboardLoadRequested,
     loadDates: leaderboardDatesLoadRequested,
     loadAllTime: leaderboardAllTimeLoadRequested,
-    logout: logoutUser
+    logout: logoutUserRequested
 };
 
 export default connect(
