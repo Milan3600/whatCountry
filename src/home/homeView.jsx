@@ -1,3 +1,4 @@
+
 import "./home.css";
 import "./firebaseWarning.css";
 
@@ -141,16 +142,18 @@ export default function HomeView({
                 </section>
 
                 <div className="game-buttons">
-                    <button
-                        className={`game-button daily-button ${
-                            dailyDisabled ? "daily-button-disabled" : ""
-                        }`}
-                        onClick={onPlayDaily}
-                        disabled={dailyDisabled}
-                    >
-                        <span>{dailyButtonText}</span>
-                        <small>{dailyDescription}</small>
-                    </button>
+                    <div className="daily-button-container">
+                        <button
+                            className={`game-button daily-button ${
+                                dailyDisabled ? "daily-button-disabled" : ""
+                            }`}
+                            onClick={onPlayDaily}
+                            disabled={dailyDisabled}
+                        >
+                            <span>{dailyButtonText}</span>
+                            <small>{dailyDescription}</small>
+                        </button>
+                    </div>
 
                     <div className="unlimited-button-container">
                         <button
