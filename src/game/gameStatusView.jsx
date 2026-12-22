@@ -3,11 +3,11 @@ export default function GameStatusView({
     pageStatus,
     mode,
     loadingMessage,
-    dailyProgressError,
     status,
     error,
     onBackHome,
-    onPlayAgain
+    onPlayAgain,
+    onRetryCountries
 }) {
     const isDaily = mode === "daily";
 
@@ -27,7 +27,9 @@ export default function GameStatusView({
         return (
             <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
-                    <h1>{isDaily ? "Daily Challenge" : "Unlimited Mode"}</h1>
+                    <h1>
+                        {isDaily ? "Daily Challenge" : "Unlimited Mode"}
+                    </h1>
 
                     <div className="game-loading-indicator" role="status">
                         <span
@@ -36,6 +38,14 @@ export default function GameStatusView({
                         />
                         <p>{message}</p>
                     </div>
+
+                    <button
+                        type="button"
+                        className="game-home-link"
+                        onClick={onBackHome}
+                    >
+                        Back to Home
+                    </button>
                 </div>
             </main>
         );
@@ -47,11 +57,23 @@ export default function GameStatusView({
             <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Could not load countries</h1>
-                    <p>Please refresh the page and try again.</p>
+
+                    <p>
+                        Country data could not be loaded.
+                        Please check your internet connection and try again.
+                    </p>
 
                     <button
                         type="button"
                         className="game-primary-button"
+                        onClick={onRetryCountries}
+                    >
+                        Try again
+                    </button>
+
+                    <button
+                        type="button"
+                        className="game-home-link"
                         onClick={onBackHome}
                     >
                         Back to Home
@@ -67,13 +89,14 @@ export default function GameStatusView({
             <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Daily challenge unavailable</h1>
+
                     <p>
-                        {dailyProgressError ||
-                            "Could not load your saved Daily challenge."}
+                        We couldn't load your saved Daily challenge.
+                        Please check your internet connection and try again.
                     </p>
+
                     <p>
                         Your saved attempt has not been replaced.
-                        Please try again later.
                     </p>
 
                     <button
@@ -114,7 +137,7 @@ export default function GameStatusView({
             <main className={`${pageClass} game-status-page`}>
                 <div className="game-message-card">
                     <h1>Something went wrong</h1>
-                    <p>{error}</p>
+                    <p>{error || "The game could not be started."}</p>
 
                     <button
                         type="button"

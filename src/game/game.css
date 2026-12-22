@@ -72,6 +72,13 @@ button.game-home-link {
     cursor: pointer;
 }
 
+.game-message-card .game-home-link {
+    display: block;
+    width: fit-content;
+    margin: 22px auto 0;
+    text-align: center;
+}
+
 /* Cards */
 
 .game-clue,

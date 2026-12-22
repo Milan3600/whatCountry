@@ -1,8 +1,6 @@
 
 import { useEffect, useState, useRef } from "react";
-
 import { connect } from "react-redux";
-
 import { useNavigate, useParams } from "react-router-dom";
 
 import GameStatusView from "./gameStatusView.jsx";
@@ -31,7 +29,8 @@ import {
 import {
     selectCountries,
     selectUNMemberCountries,
-    selectCountriesStatus
+    selectCountriesStatus,
+    loadCountries
 } from "../country/countryModel.js";
 
 import { selectAuthUser } from "../auth/authModel.js";
@@ -118,6 +117,7 @@ function GamePresenter({
     guesses,
     score,
     user,
+    retryCountryLoad,
     startUnlimited,
     startDaily,
     submitGuessAction,
@@ -450,8 +450,6 @@ function GamePresenter({
 
     const dailyCountdown = formatDailyCountdown(now);
 
-    // The Model supplies the current clue with its display data prepared.
-
     // Determine which game screen should be displayed.
     let pageStatus = "ready";
     let loadingMessage = "Starting your game...";
@@ -510,6 +508,7 @@ function GamePresenter({
                 error={game.error}
                 onBackHome={handleBackHome}
                 onPlayAgain={startNewGame}
+                onRetryCountries={retryCountryLoad}
             />
         );
     }
@@ -577,6 +576,9 @@ function mapStateToProps(state) {
 
 function mapDispatchToProps(dispatch) {
     return {
+        retryCountryLoad: () =>
+            dispatch(loadCountries()),
+
         startUnlimited: (payload) =>
             dispatch(startUnlimitedGame(payload)),
 
