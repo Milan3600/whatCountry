@@ -193,6 +193,7 @@ export default function LeaderboardCalendarView({
     datesLoading,
     datesError,
     onDateChange,
+    onRetryDates,
     onBackToMenu
 }) {
     return (
@@ -209,23 +210,46 @@ export default function LeaderboardCalendarView({
             </p>
 
             {datesLoading && (
-                <p className="leaderboard-status">
+                <p className="leaderboard-status" role="status">
                     Loading available dates...
                 </p>
             )}
 
-            {datesError && (
-                <p className="leaderboard-error">{datesError}</p>
+            {!datesLoading && datesError && (
+                <div className="leaderboard-status">
+                    <p className="leaderboard-error" role="alert">
+                        {datesError}
+                    </p>
+
+                    <button
+                        type="button"
+                        className="leaderboard-button"
+                        onClick={onRetryDates}
+                    >
+                        Try again
+                    </button>
+                </div>
             )}
 
-            {!datesLoading && !datesError && (
-                <Calendar
-                    todayDateKey={todayDateKey}
-                    selectedDateKey={selectedDateKey}
-                    availableDates={availableDates}
-                    onDateChange={onDateChange}
-                />
-            )}
+            {!datesLoading &&
+                !datesError &&
+                availableDates.length === 0 && (
+                    <p className="leaderboard-empty" role="status">
+                        No Daily leaderboard results are available yet.
+                        Completed Daily challenges will appear here.
+                    </p>
+                )}
+
+            {!datesLoading &&
+                !datesError &&
+                availableDates.length > 0 && (
+                    <Calendar
+                        todayDateKey={todayDateKey}
+                        selectedDateKey={selectedDateKey}
+                        availableDates={availableDates}
+                        onDateChange={onDateChange}
+                    />
+                )}
         </section>
     );
 }

@@ -2,8 +2,8 @@
 import {
     collection,
     doc,
-    getDoc,
-    getDocs,
+    getDocFromServer,
+    getDocsFromServer,
     runTransaction,
     serverTimestamp,
     writeBatch
@@ -49,7 +49,7 @@ export async function loadDailyLeaderboard(dateKey) {
         "results"
     );
 
-    const snapshot = await getDocs(resultsRef);
+    const snapshot = await getDocsFromServer(resultsRef);
 
     return snapshot.docs.map((document) => {
         const data = document.data();
@@ -79,7 +79,7 @@ export async function loadDailyLeaderboardDetails(dateKey) {
 
     const [results, dateSnapshot] = await Promise.all([
         loadDailyLeaderboard(dateKey),
-        getDoc(dateRef)
+        getDocFromServer(dateRef)
     ]);
 
     const dateData = dateSnapshot.exists()
@@ -98,7 +98,7 @@ export async function loadDailyLeaderboardDetails(dateKey) {
 // Retrieve dates that have at least one submitted result.
 export async function loadAvailableLeaderboardDates() {
     const datesRef = collection(db, "dailyLeaderboardDates");
-    const snapshot = await getDocs(datesRef);
+    const snapshot = await getDocsFromServer(datesRef);
 
     return snapshot.docs
         .map((document) => {
@@ -287,7 +287,7 @@ export async function updateHistoricalLeaderboardDisplayName(
 
         const resultSnapshots = await Promise.all(
             dateGroup.map(({ dateKey }) =>
-                getDoc(
+                getDocFromServer(
                     doc(
                         db,
                         "dailyLeaderboards",

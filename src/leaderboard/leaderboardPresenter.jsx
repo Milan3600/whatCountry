@@ -156,6 +156,7 @@ function LeaderboardPresenter({
                 datesLoading={datesLoading}
                 datesError={datesError}
                 onDateChange={handleDateChange}
+                onRetryDates={loadDates}
                 onBackToMenu={handleBackFromCalendar}
             />
         );

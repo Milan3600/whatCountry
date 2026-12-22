@@ -36,6 +36,15 @@ import {
     displayNameUpdateSucceeded
 } from "../profile/profileModel.js";
 
+const DAILY_LEADERBOARD_ERROR =
+    "We couldn't load the leaderboard. Please check your internet connection and try again.";
+
+const AVAILABLE_DATES_ERROR =
+    "We couldn't load available challenge dates. Please check your internet connection and try again.";
+
+const ALL_TIME_LEADERBOARD_ERROR =
+    "We couldn't load the all-time leaderboard. Please check your internet connection and try again.";
+
 // Register the Redux listeners related to leaderboard persistence.
 // dailySaveQueue is shared with the Daily game workflow so leaderboard
 // reads wait for any pending progress save.
@@ -146,6 +155,11 @@ export function registerLeaderboardStateListeners(listener, dailySaveQueue) {
                     })
                 );
             } catch (error) {
+                console.error(
+                    "Could not load the Daily leaderboard:",
+                    error
+                );
+
                 const latestState = listenerApi.getState();
 
                 if (
@@ -155,8 +169,7 @@ export function registerLeaderboardStateListeners(listener, dailySaveQueue) {
                     listenerApi.dispatch(
                         leaderboardLoadFailed({
                             dateKey,
-                            error: error.message ||
-                                "Could not load the leaderboard."
+                            error: DAILY_LEADERBOARD_ERROR
                         })
                     );
                 }
@@ -195,11 +208,15 @@ export function registerLeaderboardStateListeners(listener, dailySaveQueue) {
                     leaderboardDatesLoadSucceeded(dates)
                 );
             } catch (error) {
+                console.error(
+                    "Could not load available leaderboard dates:",
+                    error
+                );
+
                 if (listenerApi.getState().auth.user?.uid === user.uid) {
                     listenerApi.dispatch(
                         leaderboardDatesLoadFailed(
-                            error.message ||
-                                "Could not load available challenge dates."
+                            AVAILABLE_DATES_ERROR
                         )
                     );
                 }
@@ -237,11 +254,15 @@ export function registerLeaderboardStateListeners(listener, dailySaveQueue) {
                     leaderboardAllTimeLoadSucceeded(allTimeResults)
                 );
             } catch (error) {
+                console.error(
+                    "Could not load the all-time leaderboard:",
+                    error
+                );
+
                 if (listenerApi.getState().auth.user?.uid === user.uid) {
                     listenerApi.dispatch(
                         leaderboardAllTimeLoadFailed(
-                            error.message ||
-                                "Could not load the all-time leaderboard."
+                            ALL_TIME_LEADERBOARD_ERROR
                         )
                     );
                 }

@@ -122,7 +122,7 @@ const initialState = {
     dailyError: null,
 
     availableDates: [],
-    datesLoading: false,
+    datesLoading: true,
     datesError: null,
 
     allTimeResults: [],
@@ -149,6 +149,7 @@ const leaderboardSlice = createSlice({
         leaderboardDatesLoadFailed: (state, action) => {
             state.datesLoading = false;
             state.datesError = action.payload;
+            state.availableDates = [];
         },
 
         leaderboardLoadRequested: (state, action) => {
@@ -200,6 +201,7 @@ const leaderboardSlice = createSlice({
         leaderboardAllTimeLoadRequested: (state) => {
             state.allTimeLoading = true;
             state.allTimeError = null;
+            state.allTimeResults = [];
         },
 
         leaderboardAllTimeLoadSucceeded: (state, action) => {
@@ -211,6 +213,7 @@ const leaderboardSlice = createSlice({
         leaderboardAllTimeLoadFailed: (state, action) => {
             state.allTimeLoading = false;
             state.allTimeError = action.payload;
+            state.allTimeResults = [];
         }
     }
 });
