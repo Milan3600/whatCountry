@@ -1,10 +1,11 @@
-
 import {
     updateDisplayName,
     saveUnlimitedGameResult
 } from "./profilePersistence.js";
 
 import {
+    firebaseConnectionCheckSucceeded,
+    firebaseConnectionCheckFailed,
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
     unlimitedGameResultSaveFailed,
@@ -12,6 +13,27 @@ import {
     displayNameUpdateSucceeded,
     displayNameUpdateFailed
 } from "./profileModel.js";
+
+function isFirebaseConnectionError(error) {
+    const code = String(error?.code ?? "").toLowerCase();
+    const message = String(error?.message ?? "").toLowerCase();
+
+    return (
+        code.includes("unavailable") ||
+        code.includes("deadline-exceeded") ||
+        code.includes("network-request-failed") ||
+        message.includes("client is offline") ||
+        message.includes("network request failed") ||
+        message.includes("network error") ||
+        message.includes("failed to fetch") ||
+        message.includes("connection failed") ||
+        message.includes("failed to get document from server") ||
+        message.includes("failed to get documents from server") ||
+        message.includes("timed out") ||
+        message.includes("timeout") ||
+        message.includes("the network is unavailable")
+    );
+}
 
 // Register the Redux listeners related to profile persistence.
 export function registerProfileStateListeners(listener) {
@@ -48,10 +70,30 @@ export function registerProfileStateListeners(listener) {
                 listenerApi.dispatch(
                     displayNameUpdateSucceeded(savedDisplayName)
                 );
-            } catch (error) {
+
+                // A successful Firestore write confirms connectivity.
                 listenerApi.dispatch(
-                    displayNameUpdateFailed(error.message)
+                    firebaseConnectionCheckSucceeded()
                 );
+            } catch (error) {
+                console.error(
+                    "Could not update display name:",
+                    error
+                );
+
+                const latestUser = listenerApi.getState().auth.user;
+
+                if (latestUser?.uid === user.uid) {
+                    if (isFirebaseConnectionError(error)) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
+
+                    listenerApi.dispatch(
+                        displayNameUpdateFailed(error.message)
+                    );
+                }
             }
         }
     });
@@ -73,6 +115,12 @@ export function registerProfileStateListeners(listener) {
                     action.payload
                 );
 
+                const latestUser = listenerApi.getState().auth.user;
+
+                if (latestUser?.uid !== user.uid) {
+                    return;
+                }
+
                 if (updatedStats) {
                     listenerApi.dispatch(
                         unlimitedGameResultSaveSucceeded(updatedStats)
@@ -84,9 +132,21 @@ export function registerProfileStateListeners(listener) {
                     error
                 );
 
-                listenerApi.dispatch(
-                    unlimitedGameResultSaveFailed(error.message)
-                );
+                const latestUser = listenerApi.getState().auth.user;
+
+                if (latestUser?.uid === user.uid) {
+                    if (isFirebaseConnectionError(error)) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
+
+                    listenerApi.dispatch(
+                        unlimitedGameResultSaveFailed(
+                            "Your game was completed, but your statistics could not be saved. Please check your internet connection."
+                        )
+                    );
+                }
             }
         }
     });

@@ -1,5 +1,6 @@
-
 import "./home.css";
+import "./firebaseWarning.css";
+
 import gameLogo from "../assets/whatCountryLogo.png";
 
 import NotificationView from "./notificationView.jsx";
@@ -11,6 +12,7 @@ export default function HomeView({
     dailyButtonText,
     dailyDescription,
     dailyDisabled,
+    firebaseConnectionUnavailable,
     onPlayDaily,
     onPlayUnlimited,
     onLeaderboard,
@@ -150,13 +152,41 @@ export default function HomeView({
                         <small>{dailyDescription}</small>
                     </button>
 
-                    <button
-                        className="game-button unlimited-button"
-                        onClick={onPlayUnlimited}
-                    >
-                        <span>Play Unlimited</span>
-                        <small>Play as many rounds as you like</small>
-                    </button>
+                    <div className="unlimited-button-container">
+                        <button
+                            className={`game-button unlimited-button ${
+                                firebaseConnectionUnavailable
+                                    ? "unlimited-button-warning"
+                                    : ""
+                            }`}
+                            onClick={onPlayUnlimited}
+                        >
+                            {firebaseConnectionUnavailable && (
+                                <span
+                                    className="firebase-warning-indicator firebase-warning-home"
+                                    role="note"
+                                    tabIndex={0}
+                                    aria-label="Saving unavailable. Firebase is unavailable. Your game can still be played, but your statistics may not be saved."
+                                >
+                                    <span
+                                        className="firebase-warning-cone"
+                                        aria-hidden="true"
+                                    />
+
+                                    <span>Saving unavailable</span>
+
+                                    <span className="firebase-warning-tooltip">
+                                        Saving is unavailable. Your game can
+                                        still be played, but your statistics may
+                                        not be saved.
+                                    </span>
+                                </span>
+                            )}
+
+                            <span>Play Unlimited</span>
+                            <small>Play as many rounds as you like</small>
+                        </button>
+                    </div>
                 </div>
             </section>
         </main>

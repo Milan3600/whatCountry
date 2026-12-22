@@ -1,0 +1,96 @@
+.unlimited-button-warning {
+    border: 2px solid #e6a23c;
+    box-shadow: 0 0 0 2px rgba(230, 162, 60, 0.12);
+    padding-top: 40px;
+}
+
+.unlimited-button-warning:hover {
+    border-color: #f0b65c;
+}
+
+.firebase-warning-indicator {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #e6a23c;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+}
+
+.firebase-warning-cone {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 20px;
+    background: repeating-linear-gradient(
+        to bottom,
+        #f39a24 0 5px,
+        #fff0c2 5px 8px
+    );
+    clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+.firebase-warning-tooltip {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 250px;
+    padding: 10px 12px;
+    border: 1px solid rgba(230, 162, 60, 0.45);
+    border-radius: 8px;
+    background: #26352b;
+    color: #f1eee3;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease,
+        visibility 0.15s ease;
+}
+
+.firebase-warning-indicator:hover .firebase-warning-tooltip,
+.firebase-warning-indicator:focus .firebase-warning-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.firebase-warning-home {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    color: #8a4c08;
+}
+
+.firebase-warning-home .firebase-warning-tooltip {
+    right: -8px;
+}
+
+.game-firebase-warning {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0;
+}
+
+.game-firebase-warning .firebase-warning-indicator {
+    color: #e6a23c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .firebase-warning-tooltip {
+        transition: none;
+    }
+}

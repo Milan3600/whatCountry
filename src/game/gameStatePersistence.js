@@ -1,4 +1,3 @@
-
 import { isAnyOf } from "@reduxjs/toolkit";
 
 import {
@@ -25,12 +24,35 @@ import {
 import { recordDailyGameResult } from "../profile/profilePersistence.js";
 
 import {
+    firebaseConnectionCheckSucceeded,
+    firebaseConnectionCheckFailed,
     dailyGameResultSaveRequested,
     dailyGameResultSaveSucceeded,
     dailyGameResultSaveFailed
 } from "../profile/profileModel.js";
 
 import { submitDailyLeaderboardResult } from "../leaderboard/leaderboardPersistence.js";
+
+function isFirebaseConnectionError(error) {
+    const code = String(error?.code ?? "").toLowerCase();
+    const message = String(error?.message ?? "").toLowerCase();
+
+    return (
+        code.includes("unavailable") ||
+        code.includes("deadline-exceeded") ||
+        code.includes("network-request-failed") ||
+        message.includes("client is offline") ||
+        message.includes("network request failed") ||
+        message.includes("network error") ||
+        message.includes("failed to fetch") ||
+        message.includes("connection failed") ||
+        message.includes("failed to get document from server") ||
+        message.includes("failed to get documents from server") ||
+        message.includes("timed out") ||
+        message.includes("timeout") ||
+        message.includes("the network is unavailable")
+    );
+}
 
 function getDailyProgress(game) {
     return {
@@ -93,11 +115,17 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                 }
 
                 if (savedProgress) {
-                    listenerApi.dispatch(restoreDailyGameProgress(savedProgress));
+                    listenerApi.dispatch(
+                        restoreDailyGameProgress(savedProgress)
+                    );
                 } else {
                     const initialProgress = getDailyProgress(currentGame);
 
-                    await saveDailyGameProgress(user, dateKey, initialProgress);
+                    await saveDailyGameProgress(
+                        user,
+                        dateKey,
+                        initialProgress
+                    );
 
                     const latestState = listenerApi.getState();
 
@@ -109,6 +137,11 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                         listenerApi.dispatch(dailyProgressLoadCompleted());
                     }
                 }
+
+                // A successful Firestore read/write confirms connectivity.
+                listenerApi.dispatch(
+                    firebaseConnectionCheckSucceeded()
+                );
             } catch (error) {
                 const currentState = listenerApi.getState();
 
@@ -121,6 +154,12 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                         "Could not load or initialize daily game progress:",
                         error
                     );
+
+                    if (isFirebaseConnectionError(error)) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
 
                     listenerApi.dispatch(
                         dailyProgressLoadFailed(
@@ -190,7 +229,11 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                         return;
                     }
 
-                    await saveDailyGameProgress(user, dateKey, progress);
+                    await saveDailyGameProgress(
+                        user,
+                        dateKey,
+                        progress
+                    );
                 });
 
             let progressSaved = false;
@@ -198,8 +241,29 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
             try {
                 await dailySaveQueue.current;
                 progressSaved = true;
+
+                const latestState = listenerApi.getState();
+
+                if (latestState.auth.user?.uid === userId) {
+                    listenerApi.dispatch(
+                        firebaseConnectionCheckSucceeded()
+                    );
+                }
             } catch (error) {
-                console.error("Could not save daily game progress:", error);
+                console.error(
+                    "Could not save daily game progress:",
+                    error
+                );
+
+                if (isFirebaseConnectionError(error)) {
+                    const latestState = listenerApi.getState();
+
+                    if (latestState.auth.user?.uid === userId) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
+                }
             }
 
             // Only record a newly completed challenge after its final
@@ -232,11 +296,20 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                     );
                 }
             } catch (error) {
-                console.error("Could not save Daily game statistics:", error);
+                console.error(
+                    "Could not save Daily game statistics:",
+                    error
+                );
 
                 const latestState = listenerApi.getState();
 
                 if (latestState.auth.user?.uid === userId) {
+                    if (isFirebaseConnectionError(error)) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
+
                     listenerApi.dispatch(
                         dailyGameResultSaveFailed(error.message)
                     );
@@ -246,9 +319,35 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
             // Submit the shared leaderboard result after the personal
             // progress save and statistics recording have finished.
             try {
-                await submitDailyLeaderboardResult(user, dateKey, result);
+                await submitDailyLeaderboardResult(
+                    user,
+                    dateKey,
+                    result
+                );
+
+                const latestState = listenerApi.getState();
+
+                if (latestState.auth.user?.uid === userId) {
+                    listenerApi.dispatch(
+                        firebaseConnectionCheckSucceeded()
+                    );
+                }
             } catch (error) {
-                console.error("Could not submit Daily leaderboard result:", error);
+                console.error(
+                    "Could not submit Daily leaderboard result:",
+                    error
+                );
+
+                const latestState = listenerApi.getState();
+
+                if (
+                    latestState.auth.user?.uid === userId &&
+                    isFirebaseConnectionError(error)
+                ) {
+                    listenerApi.dispatch(
+                        firebaseConnectionCheckFailed()
+                    );
+                }
             }
         }
     });
@@ -267,7 +366,10 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
             try {
                 await dailySaveQueue.current.catch(() => {});
 
-                const progress = await loadDailyGameProgress(user, dateKey);
+                const progress = await loadDailyGameProgress(
+                    user,
+                    dateKey
+                );
 
                 const latestState = listenerApi.getState();
 
@@ -289,9 +391,19 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                     status = "completed";
                 }
 
-                listenerApi.dispatch(dailyHomeStatusLoaded({ dateKey, status }));
+                listenerApi.dispatch(
+                    dailyHomeStatusLoaded({ dateKey, status })
+                );
+
+                // The Home status read succeeded, so Firestore is reachable.
+                listenerApi.dispatch(
+                    firebaseConnectionCheckSucceeded()
+                );
             } catch (error) {
-                console.error("Could not load Daily status for Home:", error);
+                console.error(
+                    "Could not load Daily status for Home:",
+                    error
+                );
 
                 const latestState = listenerApi.getState();
 
@@ -299,6 +411,12 @@ export function registerGameStateListeners(listener, dailySaveQueue) {
                     latestState.auth.user?.uid === user.uid &&
                     new Date().toISOString().slice(0, 10) === dateKey
                 ) {
+                    if (isFirebaseConnectionError(error)) {
+                        listenerApi.dispatch(
+                            firebaseConnectionCheckFailed()
+                        );
+                    }
+
                     listenerApi.dispatch(
                         dailyHomeStatusLoadFailed(
                             "Could not check today's Daily challenge. Please refresh the page."

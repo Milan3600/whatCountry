@@ -1,6 +1,8 @@
 
 import { useState, useEffect, useRef } from "react";
 
+import "../home/firebaseWarning.css";
+
 // Displays a silhouette with its own loading and error state.
 function SilhouetteImage({ src, alt, imageClassName }) {
     const [imageStatus, setImageStatus] = useState("loading");
@@ -58,6 +60,7 @@ export default function ActiveGameView({
     suggestedCountryName,
     guessFeedback,
     neighbourHintLevel,
+    firebaseConnectionUnavailable,
     onBackHome,
     onPreviousClue,
     onNextClue,
@@ -183,6 +186,31 @@ export default function ActiveGameView({
                     </h1>
 
                     <p>Guess the mystery country using the clues below.</p>
+
+                    {mode === "unlimited" &&
+                        firebaseConnectionUnavailable && (
+                            <div className="game-firebase-warning">
+                                <span
+                                    className="firebase-warning-indicator"
+                                    role="note"
+                                    tabIndex={0}
+                                    aria-label="Saving unavailable. Firebase is unavailable. Your game can still be played, but your statistics may not be saved."
+                                >
+                                    <span
+                                        className="firebase-warning-cone"
+                                        aria-hidden="true"
+                                    />
+
+                                    <span>Saving unavailable</span>
+
+                                    <span className="firebase-warning-tooltip">
+                                        Saving is unavailable. Your game can
+                                        still be played, but your statistics may
+                                        not be saved.
+                                    </span>
+                                </span>
+                            </div>
+                        )}
 
                     <p className="game-timer">{formattedTime}</p>
                 </header>

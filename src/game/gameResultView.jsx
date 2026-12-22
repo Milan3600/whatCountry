@@ -20,6 +20,8 @@ export default function GameResultView({
     mysteryCountryFlagImage,
     mysteryCountryFlag,
     elapsedTime,
+    savingGameResult,
+    saveGameError,
     onPlayAgain,
     onBackHome
 }) {
@@ -156,6 +158,24 @@ export default function GameResultView({
                 <p className="game-result-time">
                     {formattedTime}
                 </p>
+
+                {!isDaily && savingGameResult && (
+                    <p
+                        className="game-save-status"
+                        role="status"
+                    >
+                        Saving your statistics...
+                    </p>
+                )}
+
+                {!isDaily && saveGameError && (
+                    <p
+                        className="game-save-error"
+                        role="alert"
+                    >
+                        {saveGameError}
+                    </p>
+                )}
 
                 {isDaily && (
                     <section className="daily-completion-message">

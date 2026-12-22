@@ -36,7 +36,10 @@ import {
 import { selectAuthUser } from "../auth/authModel.js";
 
 import {
-    unlimitedGameResultSaveRequested
+    unlimitedGameResultSaveRequested,
+    selectSavingGameResult,
+    selectSaveGameError,
+    selectFirebaseConnectionUnavailable
 } from "../profile/profileModel.js";
 
 function normalizeText(value) {
@@ -117,6 +120,9 @@ function GamePresenter({
     guesses,
     score,
     user,
+    savingGameResult,
+    saveGameError,
+    firebaseConnectionUnavailable,
     retryCountryLoad,
     startUnlimited,
     startDaily,
@@ -525,6 +531,8 @@ function GamePresenter({
                 mysteryCountryFlagImage={game.mysteryCountry?.flagImage}
                 mysteryCountryFlag={game.mysteryCountry?.flag}
                 elapsedTime={elapsedTime}
+                savingGameResult={savingGameResult}
+                saveGameError={saveGameError}
                 onPlayAgain={startNewGame}
                 onBackHome={handleBackHome}
             />
@@ -545,6 +553,9 @@ function GamePresenter({
             suggestedCountryName={suggestedCountryName}
             guessFeedback={game.guessFeedback}
             neighbourHintLevel={game.neighbourHintLevel}
+            firebaseConnectionUnavailable={
+                mode === "unlimited" && firebaseConnectionUnavailable
+            }
             onBackHome={handleBackHome}
             onPreviousClue={previousClue}
             onNextClue={nextClue}
@@ -570,7 +581,11 @@ function mapStateToProps(state) {
         revealedClueCount: selectRevealedClueCount(state),
         guesses: selectGuesses(state),
         score: selectScore(state),
-        user: selectAuthUser(state)
+        user: selectAuthUser(state),
+        savingGameResult: selectSavingGameResult(state),
+        saveGameError: selectSaveGameError(state),
+        firebaseConnectionUnavailable:
+            selectFirebaseConnectionUnavailable(state)
     };
 }
 

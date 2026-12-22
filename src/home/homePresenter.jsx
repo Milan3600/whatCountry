@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { connect } from "react-redux";
@@ -18,6 +17,10 @@ import {
     selectDailyHomeStatusLoading,
     selectDailyHomeStatusError
 } from "../game/gameModel.js";
+
+import {
+    selectFirebaseConnectionUnavailable
+} from "../profile/profileModel.js";
 
 function getUTCDateKey(timestamp = Date.now()) {
     return new Date(timestamp).toISOString().slice(0, 10);
@@ -54,6 +57,7 @@ function HomePresenter({
     dailyStatus,
     dailyStatusLoading,
     dailyStatusError,
+    firebaseConnectionUnavailable,
     logout,
     dismissNotification,
     requestDailyStatus
@@ -143,7 +147,6 @@ function HomePresenter({
         navigateAway("/login");
     }
 
-    // Request logout. The Persistence listener performs the sign-out.
     function handleLogout() {
         logout();
     }
@@ -190,6 +193,9 @@ function HomePresenter({
             dailyButtonText={dailyButtonText}
             dailyDescription={dailyDescription}
             dailyDisabled={dailyDisabled}
+            firebaseConnectionUnavailable={
+                Boolean(user?.uid) && firebaseConnectionUnavailable
+            }
             onPlayDaily={playDaily}
             onPlayUnlimited={playUnlimited}
             onLeaderboard={openLeaderboard}
@@ -206,7 +212,9 @@ function mapStateToProps(state) {
         notification: selectAuthNotification(state),
         dailyStatus: selectDailyHomeStatus(state),
         dailyStatusLoading: selectDailyHomeStatusLoading(state),
-        dailyStatusError: selectDailyHomeStatusError(state)
+        dailyStatusError: selectDailyHomeStatusError(state),
+        firebaseConnectionUnavailable:
+            selectFirebaseConnectionUnavailable(state)
     };
 }
 

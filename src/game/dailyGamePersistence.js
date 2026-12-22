@@ -1,7 +1,7 @@
 
 import {
     doc,
-    getDoc,
+    getDocFromServer,
     setDoc,
     serverTimestamp
 } from "firebase/firestore";
@@ -42,7 +42,8 @@ export async function loadDailyGameProgress(user, dateKey) {
         dateKey
     );
 
-    const snapshot = await getDoc(dailyGameRef);
+    // Require a successful server response; do not use cached data.
+    const snapshot = await getDocFromServer(dailyGameRef);
 
     if (!snapshot.exists()) {
         return null;

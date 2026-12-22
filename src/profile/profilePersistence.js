@@ -2,6 +2,7 @@
 import {
     doc,
     getDoc,
+    getDocFromServer,
     setDoc,
     serverTimestamp,
     runTransaction
@@ -119,6 +120,20 @@ export function normalizeDisplayName(displayName) {
         displayName: trimmedName,
         normalizedName: trimmedName.toLowerCase()
     };
+}
+
+// Confirm that Firestore can reach its server.
+// The document does not need to exist for this to prove connectivity.
+export async function checkFirebaseConnection(user) {
+    if (!user?.uid) {
+        throw new Error("You must be signed in to check Firebase.");
+    }
+
+    const userRef = doc(db, "users", user.uid);
+
+    await getDocFromServer(userRef);
+
+    return true;
 }
 
 export async function reserveDisplayName(displayName, userId) {

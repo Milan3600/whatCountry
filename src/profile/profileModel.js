@@ -6,6 +6,9 @@ const initialState = {
     loading: true,
     error: null,
 
+    firebaseConnectionStatus: "unknown",
+    firebaseConnectionCheckInProgress: false,
+
     savingGameResult: false,
     saveGameError: null,
 
@@ -40,6 +43,9 @@ const userProfileSlice = createSlice({
             state.loading = false;
             state.error = null;
 
+            state.firebaseConnectionStatus = "unknown";
+            state.firebaseConnectionCheckInProgress = false;
+
             state.savingGameResult = false;
             state.saveGameError = null;
 
@@ -63,6 +69,25 @@ const userProfileSlice = createSlice({
             state.error = action.payload;
         },
 
+        firebaseConnectionCheckRequested: (state) => {
+            state.firebaseConnectionCheckInProgress = true;
+
+            // Keep an existing warning visible until a successful check.
+            if (state.firebaseConnectionStatus !== "unavailable") {
+                state.firebaseConnectionStatus = "checking";
+            }
+        },
+
+        firebaseConnectionCheckSucceeded: (state) => {
+            state.firebaseConnectionStatus = "available";
+            state.firebaseConnectionCheckInProgress = false;
+        },
+
+        firebaseConnectionCheckFailed: (state) => {
+            state.firebaseConnectionStatus = "unavailable";
+            state.firebaseConnectionCheckInProgress = false;
+        },
+
         unlimitedGameResultSaveRequested: (state) => {
             state.savingGameResult = true;
             state.saveGameError = null;
@@ -75,6 +100,9 @@ const userProfileSlice = createSlice({
 
             state.savingGameResult = false;
             state.saveGameError = null;
+
+            state.firebaseConnectionStatus = "available";
+            state.firebaseConnectionCheckInProgress = false;
         },
 
         unlimitedGameResultSaveFailed: (state, action) => {
@@ -94,6 +122,9 @@ const userProfileSlice = createSlice({
 
             state.savingDailyGameResult = false;
             state.saveDailyGameError = null;
+
+            state.firebaseConnectionStatus = "available";
+            state.firebaseConnectionCheckInProgress = false;
         },
 
         dailyGameResultSaveFailed: (state, action) => {
@@ -152,6 +183,10 @@ export const {
     profileLoading,
     profileLoadFailed,
 
+    firebaseConnectionCheckRequested,
+    firebaseConnectionCheckSucceeded,
+    firebaseConnectionCheckFailed,
+
     unlimitedGameResultSaveRequested,
     unlimitedGameResultSaveSucceeded,
     unlimitedGameResultSaveFailed,
@@ -178,6 +213,15 @@ export const selectProfileLoading = (state) =>
 
 export const selectProfileError = (state) =>
     state.userProfile.error;
+
+export const selectFirebaseConnectionStatus = (state) =>
+    state.userProfile.firebaseConnectionStatus;
+
+export const selectFirebaseConnectionUnavailable = (state) =>
+    state.userProfile.firebaseConnectionStatus === "unavailable";
+
+export const selectFirebaseConnectionCheckInProgress = (state) =>
+    state.userProfile.firebaseConnectionCheckInProgress;
 
 export const selectProfileStats = createSelector(
     [selectUserProfile],

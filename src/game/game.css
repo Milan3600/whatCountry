@@ -1,3 +1,4 @@
+
 /* Main page */
 
 .game-page {
@@ -216,11 +217,6 @@ button.game-home-link {
 }
 
 /* Autocomplete */
-
-.game-guess {
-    position: relative;
-    z-index: 2;
-}
 
 .country-suggestions {
     position: absolute;
@@ -449,6 +445,25 @@ button.game-home-link {
 
 .guess-error-suggestion:hover {
     color: #852727;
+}
+
+/* Unlimited statistics save feedback */
+
+.game-result-card .game-save-status {
+    margin: 16px 0 0;
+    color: #526b79;
+    font-size: 13px;
+}
+
+.game-result-card .game-save-error {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    border: 1px solid #e8b7a9;
+    border-radius: 9px;
+    background: #fff1ed;
+    color: #963d2d;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 /* Result details */
