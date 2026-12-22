@@ -1,6 +1,8 @@
 
 import { useEffect, useState, useRef } from "react";
+
 import { connect } from "react-redux";
+
 import { useNavigate, useParams } from "react-router-dom";
 
 import GameStatusView from "./gameStatusView.jsx";
@@ -31,8 +33,6 @@ import {
     selectUNMemberCountries,
     selectCountriesStatus
 } from "../country/countryModel.js";
-
-import { getCountrySilhouette } from "../country/silhouetteService.js";
 
 import { selectAuthUser } from "../auth/authModel.js";
 
@@ -450,22 +450,7 @@ function GamePresenter({
 
     const dailyCountdown = formatDailyCountdown(now);
 
-    // Prepare silhouette URLs before passing clue data to the View.
-    const displayedClue = clue
-        ? {
-            ...clue,
-            index: game.activeClueIndex,
-            silhouetteUrl:
-                clue.type === "silhouette"
-                    ? getCountrySilhouette(clue.countryCode)
-                    : null,
-            neighbouringCountries:
-                (clue.neighbouringCountries ?? []).map((country) => ({
-                    ...country,
-                    silhouetteUrl: getCountrySilhouette(country.code)
-                }))
-        }
-        : null;
+    // The Model supplies the current clue with its display data prepared.
 
     // Determine which game screen should be displayed.
     let pageStatus = "ready";
@@ -507,7 +492,7 @@ function GamePresenter({
         loadingMessage = "Restoring your saved Daily challenge...";
     } else if (
         game.status === "playing" &&
-        !displayedClue
+        !clue
     ) {
         pageStatus = "game-loading";
         loadingMessage = "Preparing your clues...";
@@ -551,7 +536,7 @@ function GamePresenter({
         <ActiveGameView
             mode={mode}
             elapsedTime={elapsedTime}
-            clue={displayedClue}
+            clue={clue}
             revealedClueCount={revealedClueCount}
             guesses={guesses}
             maxGuesses={game.maxGuesses}

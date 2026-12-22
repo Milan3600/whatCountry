@@ -1,10 +1,12 @@
 
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSelector, createSlice } from "@reduxjs/toolkit";
 
 import {
     generateClues,
     createSeededRandom
 } from "./clueGeneratorModel.js";
+
+import { getCountrySilhouette } from "../country/silhouetteService.js";
 
 const initialState = {
     mode: null,
@@ -46,7 +48,6 @@ function normalizeGuess(value) {
         .replace(/\s+/g, " ");
 }
 
-// These short aliases are explicitly allowed as answers.
 const APPROVED_SHORT_ALIASES = new Set([
     "uk",
     "gb",
@@ -67,8 +68,6 @@ function getCountryNames(country) {
         );
 }
 
-// Accepts exact country names and approved aliases.
-// Substring matching is restricted to multi-word official names.
 function findMatchedCountry(guess, countries) {
     const normalizedGuess = normalizeGuess(guess);
 
@@ -76,7 +75,6 @@ function findMatchedCountry(guess, countries) {
         return null;
     }
 
-    // Exact names and approved aliases have priority.
     const exactMatches = countries.filter((country) => {
         const exactNames = getCountryNames(country);
 
@@ -94,21 +92,16 @@ function findMatchedCountry(guess, countries) {
         return exactMatches[0];
     }
 
-    // Do not accept ambiguous exact matches.
     if (exactMatches.length > 1) {
         return null;
     }
 
-    // Short inputs must never match through substrings.
     if (normalizedGuess.length < 4) {
         return null;
     }
 
-    // Only allow substring matching for official names
-    // consisting of multiple words.
     const partialMatches = countries.filter((country) => {
         const officialName = normalizeGuess(country.name);
-
         const isMultiWordName = officialName.includes(" ");
 
         return (
@@ -122,8 +115,6 @@ function findMatchedCountry(guess, countries) {
         : null;
 }
 
-// Calculates the minimum number of single-character edits needed
-// to transform one string into another.
 function getEditDistance(first, second) {
     const rows = first.length + 1;
     const columns = second.length + 1;
@@ -157,8 +148,6 @@ function getEditDistance(first, second) {
     return distances[first.length][second.length];
 }
 
-// Suggests a country only when there is one clear match.
-// Suggestions never count as accepted answers.
 function getSuggestedCountryName(guess, countries) {
     const normalizedGuess = normalizeGuess(guess);
 
@@ -166,8 +155,6 @@ function getSuggestedCountryName(guess, countries) {
         return null;
     }
 
-    // Country codes can suggest a country, but are not accepted
-    // as correct answers by findMatchedCountry().
     if (normalizedGuess.length === 2) {
         const codeMatches = countries.filter(
             (country) =>
@@ -179,13 +166,10 @@ function getSuggestedCountryName(guess, countries) {
         }
     }
 
-    // Partial suggestions require at least four characters.
     if (normalizedGuess.length < 4) {
         return null;
     }
 
-    // Check whether the input is the beginning of an official
-    // country name or one of its individual words.
     const prefixMatches = countries.filter((country) => {
         const officialName = normalizeGuess(country.name);
 
@@ -207,7 +191,6 @@ function getSuggestedCountryName(guess, countries) {
         return null;
     }
 
-    // Fall back to typo detection.
     const maximumDistance = normalizedGuess.length <= 5 ? 1 : 2;
 
     let bestMatch = null;
@@ -307,8 +290,6 @@ function canStartGame(getState) {
     return getState().game.status !== "loading";
 }
 
-// Returns the deterministic Daily country and its clues for a UTC date.
-// This is also used to reveal the country for expired challenges.
 export function getDailyMysteryCountry(
     countries,
     dateKey,
@@ -375,7 +356,6 @@ export function getDailyMysteryCountry(
     return null;
 }
 
-// Unlimited Mode: choose a random country and random clues.
 export const startUnlimitedGame = createAsyncThunk(
     "game/startUnlimitedGame",
     async ({ countries, allCountries }, { rejectWithValue }) => {
@@ -416,7 +396,6 @@ export const startUnlimitedGame = createAsyncThunk(
     }
 );
 
-// Daily Mode: choose the same country and clues for a given UTC date.
 export const startDailyGame = createAsyncThunk(
     "game/startDailyGame",
     async ({ countries, allCountries }, { rejectWithValue }) => {
@@ -577,7 +556,6 @@ const gameSlice = createSlice({
             state.guessError = null;
             state.guessFeedback = null;
 
-            // Store the official country name, not the entered alias or code.
             state.guesses.push(matchedCountry.name);
             state.guessedCountryCodes.push(matchedCountry.code);
 
@@ -841,13 +819,42 @@ export const selectRevealedClueCount = (state) =>
     state.game.revealedClueCount;
 export const selectActiveClueIndex = (state) =>
     state.game.activeClueIndex;
-export const selectCurrentClue = (state) =>
-    state.game.clues[state.game.activeClueIndex] ?? null;
+
+// Prepare clue display data in the Model.
+// The Presenter receives the completed clue through connect().
+export const selectCurrentClue = createSelector(
+    [selectClues, selectActiveClueIndex],
+    (clues, activeClueIndex) => {
+        const clue = clues[activeClueIndex] ?? null;
+
+        if (!clue) {
+            return null;
+        }
+
+        return {
+            ...clue,
+            index: activeClueIndex,
+            silhouetteUrl:
+                clue.type === "silhouette"
+                    ? getCountrySilhouette(clue.countryCode)
+                    : null,
+            neighbouringCountries:
+                (clue.neighbouringCountries ?? []).map((country) => ({
+                    ...country,
+                    silhouetteUrl: getCountrySilhouette(country.code)
+                }))
+        };
+    }
+);
+
 export const selectGuesses = (state) => state.game.guesses;
 export const selectGameStatus = (state) => state.game.status;
 export const selectScore = (state) => state.game.score;
-export const selectDailyHomeStatus = (state) => state.game.dailyHomeStatus;
-export const selectDailyHomeStatusLoading = (state) => state.game.dailyHomeStatusLoading;
-export const selectDailyHomeStatusError = (state) => state.game.dailyHomeStatusError;
+export const selectDailyHomeStatus = (state) =>
+    state.game.dailyHomeStatus;
+export const selectDailyHomeStatusLoading = (state) =>
+    state.game.dailyHomeStatusLoading;
+export const selectDailyHomeStatusError = (state) =>
+    state.game.dailyHomeStatusError;
 
 export default gameSlice.reducer;
