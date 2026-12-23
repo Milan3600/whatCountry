@@ -1,114 +1,97 @@
 
 # What Country?
 
-What Country? is a geography guessing game where players try to identify a mystery country using progressively revealed clues.
+What Country? is a geography guessing game where players identify a mystery country using progressively revealed geographical clues. Players have up to five guesses, and the score is based on incorrect guesses, elapsed time and hints used.
 
-Players have up to five guesses. Each incorrect guess reveals another clue, making the mystery country easier to identify. The score is based on the number of incorrect guesses and the time taken to find the correct answer.
+The application combines geography, entertainment and friendly competition through Unlimited and Daily game modes, user profiles and leaderboards.
 
-The goal is to combine entertainment, geographical knowledge and friendly competition.
+## Website
+- **Deployed application:** https://what-country-c3c35.web.app
 
 ## Technologies
 
-- React
-- Vite
-- JavaScript
-- Redux Toolkit
-- React Redux
+- React, JavaScript and Vite
+- Redux Toolkit and React Redux
 - React Router
+- Firebase Authentication and Cloud Firestore
 - Firebase Hosting
-- countries.dev API
-- Borderly (country silhouette service, not yet integrated into gameplay)
+- [countries.dev API](https://countries.dev/)
+- [Borderly](https://borderly.dev/) – country silhouette images
 
-## Current Implementation
+## Features
 
-The project currently has a working Unlimited game mode and the following functionality:
+- **Unlimited mode:** Play with randomly selected mystery countries.
+- **Daily mode:** All players receive the same mystery country each day. Progress is saved for authenticated users.
+- Progressive geographical clues, country silhouettes and neighbouring-country hints.
+- Country autocomplete, guess validation, alternative country names and typo suggestions.
+- Up to five guesses per game, with scoring based on incorrect guesses, time and hints.
+- Win and loss states with score breakdowns.
+- Firebase Authentication with registration, login, logout and password reset.
+- User profiles with usernames and separate Unlimited and Daily statistics.
+- Daily and all-time leaderboards, including access to previous Daily results.
+- Loading, error and notification states, responsive layouts and confetti animations.
 
-- React application structure using the Model-View-Presenter (MVP) architecture.
-- Home screen with navigation options for Daily, Unlimited, Leaderboard and Profile.
-- Country data retrieved from the countries.dev API.
-- Country data validation and normalization into an internal data structure.
-- Redux Toolkit for managing country and game state.
-- Random selection of a mystery country for Unlimited mode.
-- Automatic generation of geographical clues using country information.
-- Clues grouped into difficult, medium and easy difficulty levels.
-- Five guesses per game.
-- A new clue is revealed after each incorrect guess.
-- Navigation between previously revealed clues.
-- Duplicate guesses are ignored, and guesses are normalized to handle differences in capitalization and accents.
-- Win and loss states with the mystery country's name revealed.
-- Score calculation based on incorrect guesses and elapsed time.
-- Loading and error messages when country data or a game is being prepared.
-- Firebase Hosting deployment.
+## Architecture
 
-The deployed application currently supports Unlimited mode. The Daily option, Profile and Leaderboard navigation options are present, but their full functionality has not yet been implemented.
+The application follows the **Model-View-Presenter (MVP)** architecture.
 
-## User Feedback and Design Considerations
+- **Models:** Manage application data, game logic and application state.
+- **Views:** Render the user interface and handle user interactions.
+- **Presenters:** Connect Models and Views and coordinate application events.
+- **Services:** Handle communication with external APIs.
+- **Persistence:** Handle Firebase operations and synchronization between application state and stored data.
 
-During informal user feedback, some players found that the country selection could include too many obscure island nations and territories. This made some rounds feel less familiar and less enjoyable.
+Redux Toolkit is used to manage shared application state as an implementation choice within the MVP architecture.
 
-In response, we plan to restrict the playable country pool to a clearly defined list based on United Nations country classifications. The exact selection criteria will be decided during further development, including whether to include the UN observer states in addition to the 193 UN member states.
+## Third-party user-visible components
 
-Some players also found certain geographical clues, particularly coordinates, difficult to interpret without additional geographical knowledge. We therefore plan to review the clue progression and explore ways of making difficult clues more accessible without removing the challenge.
+The application uses the following user-visible components written by others:
 
-## Planned Features and Improvements
+| Component | Purpose | Location |
+|---|---|---|
+| [MUI X Data Grid](https://mui.com/x/react-data-grid/) | Displays daily and all-time leaderboard tables. | `src/leaderboard/allTimeLeaderboardView.jsx` and `src/leaderboard/dailyLeaderboardView.jsx` |
+| [React Confetti](https://www.npmjs.com/package/react-confetti) | Displays confetti when a player wins a game. | `src/game/confettiView.jsx` |
 
-- **Daily mode:** Implement a mode where all players receive the same mystery country each day.
-- **Country selection:** Restrict the playable country pool to a clearly defined UN-based list, rather than using all approximately 250 geographical entries returned by the country API.
-- **Clue improvements:** Review clue difficulty and progression based on user feedback, and explore additional hints to make challenging clues more accessible.
-- **Country silhouettes:** Integrate country silhouette images into gameplay using the explored Borderly service.
-- **Visual design:** Improve the visual identity, graphics, colors, typography, spacing and overall user experience.
-- **Layout:** Improve the game layout, particularly centering the game content and making the clues, guesses and results easier to distinguish.
-- **Usability testing:** Collect further user feedback and refine the interface based on usability testing.
-- **Authentication:** Implement Firebase Authentication.
-- **User profiles:** Add user profiles and personal statistics.
-- **Persistence:** Save completed games, scores and game history.
-- **Leaderboard:** Implement a global leaderboard.
-- **Responsiveness:** Improve and test the layout across different screen sizes and devices.
+## External APIs
 
-## Project Structure
+### countries.dev
+https://countries.dev/
 
-The application follows the Model-View-Presenter (MVP) architecture. Redux Toolkit is used to manage shared application state.
+Provides country information such as names, codes, capitals, regions, population, currencies, languages and bordering countries.
 
-### Application entry point
+**Implementation:** `src/country/countryDataService.js`
 
-- `src/index.jsx` – Entry point of the React application. Creates the React root, initializes the Redux store and renders the application inside the Redux Provider.
-- `index.html` – HTML document containing the root element where the React application is mounted.
+### Borderly
+https://borderly.dev/
 
-### Application (`src/app/`)
+Provides SVG country silhouette images based on country codes.
 
-- `src/app/appPresenter.jsx` – Configures application routing using React Router and connects routes to the corresponding Presenters and Views.
-- `src/app/applicationStateModel.js` – Configures the Redux store, combines the country and game reducers, and initializes country data loading.
-- `src/app/navigationView.jsx` – Placeholder View currently used for the Profile and Leaderboard pages.
+**Implementation:** `src/country/silhouetteService.js`
 
-### Country (`src/country/`)
+## Project structure
 
-- `src/country/countryDataService.js` – Communicates with the countries.dev API. Retrieves the country list and individual country information.
-- `src/country/countryModel.js` – Defines the country data structure, normalizes API responses, loads country data and manages country-related Redux state.
-- `src/country/silhouetteService.js` – Generates URLs for country silhouette SVG files from Borderly. The service has not yet been integrated into the gameplay.
+The source code is organized by feature and architectural responsibility.
 
-### Game (`src/game/`)
+- `src/app/` – Root application and routing.
+- `src/auth/` – Authentication Models, Views, Presenters and Persistence.
+- `src/country/` – Country data, API Services and country selection.
+- `src/game/` – Game logic, clue generation, gameplay Views and Persistence.
+- `src/home/` – Home screen, navigation and notifications.
+- `src/leaderboard/` – Daily and all-time leaderboards, calendar and related functionality.
+- `src/profile/` – User profiles and statistics.
+- `src/store/` – Redux application state and Persistence middleware.
+- `src/index.jsx` – React entry point and application initialization.
 
-- `src/game/clueGenerator.js` – Generates geographical clues from country information and organizes them into difficulty levels.
-- `src/game/gameModel.js` – Implements the main game logic, including random country selection, guess validation, clue progression, game status and score calculation.
-- `src/game/gamePresenter.jsx` – Connects the game logic and Redux state to the game View. Handles user input and game interactions.
-- `src/game/gameView.jsx` – Displays the game interface, clues, guess input, previous guesses, loading and error messages, and win/loss results.
+## Running locally
 
-### Home (`src/home/`)
+Make sure Node.js and npm are installed.
 
-- `src/home/homePresenter.jsx` – Handles navigation from the home screen using React Router.
-- `src/home/homeView.jsx` – Displays the home screen, introductory text and navigation buttons for the different game and application sections.
-- `src/home/home.css` – Contains styling for the home screen, including layout, colors, buttons and responsive media queries.
+Clone the repository:
 
-### Root configuration files
-
-- `package.json` – Defines project dependencies and npm scripts for development, building and previewing the application.
-- `vite.config.js` – Configures Vite, including the React plugin, development server port and build settings.
-- `firebase.json` – Configures Firebase Hosting, including the deployment directory and routing rewrites for the React application.
-- `.firebaserc` – Associates the project with its Firebase project.
-- `.gitignore` – Specifies files and directories that should be excluded from Git version control.
-- `README.md` – Project documentation.
-
-## Running the Project Locally
+```bash
+git clone https://github.com/Milan3600/whatCountry.git
+cd whatCountry
+```
 
 Install dependencies:
 
@@ -134,6 +117,34 @@ Preview the production build:
 npm run serve
 ```
 
-## Deployed Application
+## Build configuration and deployment
 
-https://what-country-c3c35.web.app
+The Vite build is configured with `minify: false` to keep the deployed JavaScript non-minified, and `sourcemap: true` to generate source maps. These settings are defined in `vite.config.js`.
+
+The application is deployed using Firebase Hosting. To deploy a new version:
+
+```bash
+npm run build
+firebase deploy --only hosting
+```
+
+## Data persistence and security
+
+Firebase Authentication identifies individual users. Cloud Firestore stores user profiles, usernames, game statistics, Daily game progress and leaderboard results.
+
+Private user data is associated with authenticated user IDs and protected by Firestore security rules. Public leaderboard usernames and scores can be viewed by other players, while private account information remains protected.
+
+## User consultation and improvements
+
+The application was refined through prototype and formative user consultations, each lasting over 30 minutes.
+
+User feedback contributed to improvements such as:
+
+- Autocomplete, typo suggestions and stricter guess validation.
+- Restricting eligible countries to UN member countries.
+- Progressive silhouette and neighbouring-country hints.
+- Improved clue generation and removal of unhelpful coordinate clues.
+- Score breakdowns and clearer game-result feedback.
+- Persistent Daily progress and a countdown to the next challenge.
+- Improved loading, error and notification states.
+- Access to previous Daily challenges and leaderboard results.
